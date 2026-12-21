@@ -42,13 +42,69 @@
         <span>Always open <strong data-slot="remember-site"></strong> in the browser I pick</span>
       </label>
       <footer class="decline">
-        <span class="decline-label">Not opening it?</span>
-        <div class="decline-buttons">
-          <button type="button" class="ghost" data-reason="dont_open">Don’t open</button>
-          <button type="button" class="ghost" data-reason="changed_mind">Changed my mind</button>
-          <button type="button" class="ghost warn" data-reason="did_not_click">I didn’t click this</button>
+        <p class="hint" data-slot="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to cancel.</p>
+        <button type="button" class="text-link" data-action="report" title="Use this when an app opened the link by itself. You can then block the app or the site.">I didn’t click this</button>
+        <button type="button" class="ghost" data-action="cancel">Cancel</button>
+      </footer>
+    </template>
+
+    <template id="report-view">
+      <header class="head">
+        <h1>The link stays closed</h1>
+        <p class="source">LinkRouter noted in your history that you didn’t click it. Do you want to block links like this one?</p>
+      </header>
+      <div class="step" data-slot="app-row">
+        <div class="step-text">
+          <strong data-slot="app-name"></strong>
+          <span data-slot="app-note"></span>
         </div>
-        <p class="hint" data-slot="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to close.</p>
+        <button type="button" class="ghost" data-action="block-app">Block app</button>
+      </div>
+      <div class="step" data-slot="site-row">
+        <div class="step-text">
+          <strong data-slot="site-name"></strong>
+          <span>No link to this site will open.</span>
+        </div>
+        <button type="button" class="ghost" data-action="block-site">Block site</button>
+      </div>
+      <p class="hint">To undo a block, open LinkRouter from the Start menu and choose Rules and sites.</p>
+      <footer class="setup-foot">
+        <button type="button" data-action="close">Close</button>
+      </footer>
+    </template>
+
+    <template id="rules-view">
+      <header class="head">
+        <h1>Rules and sites</h1>
+        <p class="source">Changes are saved right away. A site includes its subdomains.</p>
+      </header>
+      <div class="help rules">
+        <section>
+          <h2>Sites that open without asking</h2>
+          <ul class="rule-list" data-slot="sites"></ul>
+          <p class="muted" data-slot="no-sites">None yet. To add one, tick <strong>Always open</strong> when you pick a browser.</p>
+        </section>
+        <section>
+          <h2>Blocked sites</h2>
+          <ul class="rule-list" data-slot="blocked-sites"></ul>
+          <form class="add" data-slot="add-form">
+            <input type="text" data-slot="address" placeholder="example.com" aria-label="Site to block" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="ghost">Block site</button>
+          </form>
+        </section>
+        <section>
+          <h2>Blocked apps</h2>
+          <ul class="rule-list" data-slot="blocked-apps"></ul>
+          <p class="muted" data-slot="no-apps">None. To block an app, choose <strong>I didn’t click this</strong> when it opens a link.</p>
+        </section>
+        <section>
+          <h2>Recently blocked links</h2>
+          <ul class="rule-list" data-slot="blocked-links"></ul>
+          <p class="muted" data-slot="no-links">None yet. LinkRouter doesn’t show anything when it blocks a link, so look here if a link won’t open.</p>
+        </section>
+      </div>
+      <footer class="setup-foot">
+        <button type="button" data-action="close">Close</button>
       </footer>
     </template>
 
@@ -84,13 +140,16 @@
         <input type="checkbox" class="switch" id="autostart" data-slot="autostart" />
         <button type="button" class="ghost" data-action="startup-settings">Open Settings</button>
       </section>
+      <section class="step">
+        <div class="step-text">
+          <strong>Rules and sites</strong>
+          <span>Sites that always open in one browser, and what you blocked.</span>
+        </div>
+        <button type="button" class="ghost" data-action="rules">Open</button>
+      </section>
       <section>
         <h2>Browsers found</h2>
         <ul class="found" data-slot="found"></ul>
-      </section>
-      <section data-slot="rules-section">
-        <h2>Remembered sites</h2>
-        <ul class="found" data-slot="rules"></ul>
       </section>
       <p class="privacy" data-slot="privacy"></p>
       <section class="update">
@@ -151,7 +210,7 @@
           <ul>
             <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
             <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>
-            <li>Tick <strong>Always open … in the browser I pick</strong> to skip the picker for that site from then on. To undo it, open LinkRouter and remove the site under <strong>Remembered sites</strong>.</li>
+            <li>Tick <strong>Always open … in the browser I pick</strong> to skip the picker for that site from then on. To change or undo it, open LinkRouter and choose <strong>Rules and sites</strong>.</li>
             <li><strong>Copy</strong> puts the link on your clipboard without opening it.</li>
           </ul>
         </section>
@@ -163,11 +222,13 @@
         <section>
           <h2>Don’t want to open it?</h2>
           <ul>
-            <li><strong>Don’t open</strong>: you saw the link and decided against it.</li>
-            <li><strong>Changed my mind</strong>: you clicked it, but no longer need it.</li>
-            <li><strong>I didn’t click this</strong>: an app opened the link on its own. LinkRouter remembers which app did it, so later versions can warn you about or block that app.</li>
-            <li><kbd>Esc</kbd> or the window’s close button simply closes the picker.</li>
+            <li>Click <strong>Cancel</strong>, or press <kbd>Esc</kbd>.</li>
+            <li>Click <strong>I didn’t click this</strong> if an app opened the link on its own. You can then block the app or the site.</li>
           </ul>
+        </section>
+        <section>
+          <h2>Blocked links</h2>
+          <p>A blocked link closes without showing the picker, and LinkRouter adds it to your history. If a link won’t open, look under <strong>Rules and sites</strong>. It lists the latest blocked links, and you can remove a block there.</p>
         </section>
         <section>
           <h2>Your privacy</h2>
@@ -181,7 +242,7 @@
         </section>
         <section>
           <h2>Coming next</h2>
-          <p>Rules such as “links from Teams open in Edge (Work)”, and private insights from your history.</p>
+          <p>Rules for apps, such as “links from Teams open in Edge (Work)”, and private insights from your history.</p>
         </section>
       </div>
       <footer class="setup-foot">

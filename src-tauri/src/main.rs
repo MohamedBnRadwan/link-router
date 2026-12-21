@@ -13,10 +13,11 @@ use std::process::{Command, ExitCode};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use linkrouter_core::link::find_link_arg;
+use linkrouter_core::rules::site_of;
 use linkrouter_core::safety::{self, Level};
 use linkrouter_core::{
     paths, update, BrowserTarget, CancelReason, Decision, HistoryEntry, HistoryStore, Link,
-    LinkCheck, RuleStore, SourceApp, TermsStore,
+    LinkCheck, RuleStore, Rules, SourceApp, TermsStore,
 };
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
@@ -29,6 +30,12 @@ use tauri::{
 const TERMS: &str = include_str!("../terms.txt");
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Label of the "Rules and sites" window.
+const RULES_WINDOW: &str = "rules";
+
+/// How many blocked links the "Rules and sites" window lists.
+const BLOCKED_LINKS_SHOWN: usize = 20;
 
 /// Why LinkRouter was started.
 enum Mode {
@@ -54,20 +61,27 @@ struct AppState {
 }
 
 impl AppState {
-    /// Opens the link straight away when the person chose a browser for its
-    /// site earlier. A link that looks dangerous always goes to the picker.
-    fn open_by_rule(&self) -> bool {
-        let (Mode::Pick { link, .. }, Some(rules)) = (&self.mode, &self.rules) else {
+    /// Handles the link without the picker when a rule covers it: drops it if
+    /// its site or app is blocked, or opens it in the browser chosen earlier.
+    /// A link that looks dangerous is never opened without asking.
+    fn decide_by_rule(&self) -> bool {
+        let (Mode::Pick { link, source }, Some(rules)) = (&self.mode, &self.rules) else {
             return false;
         };
+        let rules = rules.load();
         let check = safety::check(link);
+        if let Some(by) = rules.blocks(&check.site, source.as_ref()) {
+            self.record(Decision::Blocked { by });
+            return true;
+        }
         if check.site.is_empty() || check.level == Level::Danger {
             return false;
         }
         // The browser or profile may be gone; then the picker shows again.
         let Some(browser) = rules
-            .browser_for(&check.site)
-            .and_then(|id| self.browsers.iter().find(|b| b.id == id))
+            .sites
+            .get(&check.site)
+            .and_then(|id| self.browsers.iter().find(|b| b.id == *id))
         else {
             return false;
         };
@@ -132,13 +146,6 @@ struct LinkInfo {
     check: LinkCheck,
 }
 
-/// A site that opens without the picker.
-#[derive(Serialize)]
-struct Rule {
-    site: String,
-    browser_name: String,
-}
-
 #[derive(Serialize)]
 struct Context {
     mode: &'static str,
@@ -147,16 +154,16 @@ struct Context {
     source: Option<SourceApp>,
     /// Icon of the source app as a PNG data URL, when it can be read.
     source_icon: Option<String>,
+    can_block_app: bool,
     error: Option<String>,
     raw: Option<String>,
     browsers: Vec<BrowserTarget>,
     status: Status,
     history_path: Option<String>,
-    rules: Vec<Rule>,
 }
 
 #[tauri::command]
-fn get_context(state: State<'_, AppState>) -> Context {
+fn get_context(window: WebviewWindow, state: State<'_, AppState>) -> Context {
     let (mode, link, source, error, raw) = match &state.mode {
         Mode::Pick { link, source } => (
             "pick",
@@ -169,6 +176,7 @@ fn get_context(state: State<'_, AppState>) -> Context {
             None,
             None,
         ),
+        Mode::Setup if window.label() == RULES_WINDOW => ("rules", None, None, None, None),
         Mode::Setup => ("setup", None, None, None, None),
         Mode::Invalid { raw, error } => (
             "invalid",
@@ -186,6 +194,7 @@ fn get_context(state: State<'_, AppState>) -> Context {
         mode,
         version: VERSION,
         link,
+        can_block_app: source.as_ref().is_some_and(SourceApp::can_be_blocked),
         source,
         source_icon,
         error,
@@ -196,36 +205,107 @@ fn get_context(state: State<'_, AppState>) -> Context {
             .history
             .as_ref()
             .map(|h| h.path().display().to_string()),
-        rules: saved_rules(&state),
     }
 }
 
-fn saved_rules(state: &AppState) -> Vec<Rule> {
-    let Some(store) = &state.rules else {
-        return Vec::new();
-    };
-    store
-        .all()
-        .into_iter()
-        .map(|(site, id)| Rule {
-            site,
-            browser_name: state
-                .browsers
-                .iter()
-                .find(|b| b.id == id)
-                .map_or_else(|| format!("{id} (not found)"), |b| b.name.clone()),
-        })
-        .collect()
+/// What the "Rules and sites" window shows.
+#[derive(Serialize)]
+struct SavedRules {
+    rules: Rules,
+    /// The latest blocked links, newest first.
+    blocked_links: Vec<HistoryEntry>,
+}
+
+fn saved_rules(state: &AppState) -> SavedRules {
+    SavedRules {
+        rules: state
+            .rules
+            .as_ref()
+            .map(RuleStore::load)
+            .unwrap_or_default(),
+        blocked_links: state
+            .history
+            .as_ref()
+            .and_then(|history| history.blocked(BLOCKED_LINKS_SHOWN).ok())
+            .unwrap_or_default(),
+    }
+}
+
+/// Changes the saved rules and returns what they are now.
+fn change_rules(
+    state: &AppState,
+    change: impl FnOnce(&RuleStore) -> std::io::Result<()>,
+) -> Result<SavedRules, String> {
+    let store = state
+        .rules
+        .as_ref()
+        .ok_or("could not find the app data folder")?;
+    change(store).map_err(|e| format!("could not save your change: {e}"))?;
+    Ok(saved_rules(state))
 }
 
 #[tauri::command]
-fn forget_site(state: State<'_, AppState>, site: String) -> Result<Vec<Rule>, String> {
-    if let Some(store) = &state.rules {
-        store
-            .forget(&site)
-            .map_err(|e| format!("could not update your remembered sites: {e}"))?;
+fn get_rules(state: State<'_, AppState>) -> SavedRules {
+    saved_rules(&state)
+}
+
+/// Opens the "Rules and sites" window, or brings it to the front. It is async
+/// because creating a window in a normal command freezes on Windows.
+#[tauri::command]
+async fn open_rules(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(RULES_WINDOW) {
+        return window.set_focus().map_err(|e| e.to_string());
     }
-    Ok(saved_rules(&state))
+    let mut config = app.config().app.windows[0].clone();
+    config.label = RULES_WINDOW.into();
+    config.title = "Rules and sites".into();
+    WebviewWindowBuilder::from_config(&app, &config)
+        .and_then(|builder| builder.build())
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Always opens a site in this browser.
+#[tauri::command]
+fn remember_site(
+    state: State<'_, AppState>,
+    site: String,
+    browser_id: String,
+) -> Result<SavedRules, String> {
+    if !state.browsers.iter().any(|b| b.id == browser_id) {
+        return Err(format!("unknown browser: {browser_id}"));
+    }
+    change_rules(&state, |rules| rules.remember(&site, &browser_id))
+}
+
+/// Blocks the site of an address, which may be typed by the person.
+#[tauri::command]
+fn block_site(state: State<'_, AppState>, address: String) -> Result<SavedRules, String> {
+    let site = site_of(&address).ok_or("Type a site address, such as example.com.")?;
+    change_rules(&state, |rules| rules.block_site(&site))
+}
+
+#[tauri::command]
+fn forget_site(state: State<'_, AppState>, site: String) -> Result<SavedRules, String> {
+    change_rules(&state, |rules| rules.forget_site(&site))
+}
+
+/// Blocks the app that opened the current link.
+#[tauri::command]
+fn block_app(state: State<'_, AppState>) -> Result<SavedRules, String> {
+    let source = match &state.mode {
+        Mode::Pick { source, .. } => source.as_ref(),
+        _ => None,
+    };
+    let app = source
+        .filter(|app| app.can_be_blocked())
+        .ok_or("this app can't be blocked")?;
+    change_rules(&state, |rules| rules.block_app(app))
+}
+
+#[tauri::command]
+fn unblock_app(state: State<'_, AppState>, exe_name: String) -> Result<SavedRules, String> {
+    change_rules(&state, |rules| rules.unblock_app(&exe_name))
 }
 
 /// Called by the page once it has rendered, so the window appears at the
@@ -233,8 +313,13 @@ fn forget_site(state: State<'_, AppState>, site: String) -> Result<Vec<Rule>, St
 #[tauri::command]
 fn show_window(window: WebviewWindow, height: f64) -> Result<(), String> {
     let height = height.clamp(240.0, 760.0);
+    let width = if window.label() == RULES_WINDOW {
+        540.0
+    } else {
+        440.0
+    };
     window
-        .set_size(LogicalSize::new(440.0, height))
+        .set_size(LogicalSize::new(width, height))
         .and_then(|_| window.center())
         .and_then(|_| window.show())
         .and_then(|_| window.set_focus())
@@ -280,7 +365,10 @@ fn cancel(app: AppHandle, state: State<'_, AppState>, reason: String) -> Result<
     let reason =
         CancelReason::from_key(&reason).ok_or_else(|| format!("unknown reason: {reason}"))?;
     state.record(Decision::Cancelled { reason });
-    app.exit(0);
+    // After "I didn't click this", the page offers to block the app or site.
+    if reason != CancelReason::DidNotClick {
+        app.exit(0);
+    }
     Ok(())
 }
 
@@ -358,6 +446,11 @@ fn open_startup_settings() -> Result<(), String> {
 }
 
 #[tauri::command]
+fn close_window(window: WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn close_app(app: AppHandle) {
     app.exit(0);
 }
@@ -414,7 +507,7 @@ fn main() -> ExitCode {
             .map(|dir| RuleStore::new(&dir)),
         decided: AtomicBool::new(false),
     };
-    if state.open_by_rule() {
+    if state.decide_by_rule() {
         return ExitCode::SUCCESS;
     }
 
@@ -430,7 +523,7 @@ fn main() -> ExitCode {
                 // Closing the picker with the window's X button counts as
                 // declining the link.
                 window.state::<AppState>().record(Decision::Cancelled {
-                    reason: CancelReason::Dismissed,
+                    reason: CancelReason::DontOpen,
                 });
             }
         })
@@ -438,7 +531,13 @@ fn main() -> ExitCode {
             get_context,
             show_window,
             open_in,
+            get_rules,
+            open_rules,
+            remember_site,
+            block_site,
             forget_site,
+            block_app,
+            unblock_app,
             cancel,
             register_app,
             unregister_app,
@@ -450,6 +549,7 @@ fn main() -> ExitCode {
             accept_terms,
             set_autostart,
             open_startup_settings,
+            close_window,
             close_app,
         ])
         .run(tauri::generate_context!())

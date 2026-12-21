@@ -38,13 +38,13 @@ macOS and Linux come later.
   </tr>
   <tr>
     <td width="64"><img src="docs/icons/remember.svg" width="44" alt=""></td>
-    <td width="50%"><b>Remembered sites</b><br>Tick a box, and a site always opens in the browser you chose.</td>
+    <td width="50%"><b>Remembered sites</b><br>Tick a box, and a site always opens in the browser you chose. Change it any time.</td>
     <td width="64"><img src="docs/icons/source.svg" width="44" alt=""></td>
     <td width="50%"><b>Where it came from</b><br>Shows which app you clicked the link in, such as Slack or Teams.</td>
   </tr>
   <tr>
     <td width="64"><img src="docs/icons/decline.svg" width="44" alt=""></td>
-    <td width="50%"><b>Say no</b><br>Close a link you didn’t mean to open, or one an app opened by itself.</td>
+    <td width="50%"><b>Say no</b><br>Cancel a link, or block the app or site it came from.</td>
     <td width="64"><img src="docs/icons/private.svg" width="44" alt=""></td>
     <td width="50%"><b>Private</b><br>History stays on your PC. No telemetry.</td>
   </tr>
@@ -61,7 +61,7 @@ macOS and Linux come later.
 
 1. Open the latest successful [CI run](https://github.com/MohamedBnRadwan/link-router/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
    and download `linkrouter-setup-x64` under *Artifacts*. You need to be signed
-   in to GitHub. From version 0.3.1, the installer is also on the
+   in to GitHub. From version 0.4.0, the installer is also on the
    [releases page](https://github.com/MohamedBnRadwan/link-router/releases/latest).
 2. Unzip it, run the installer and accept the terms. It installs LinkRouter for
    your account only, adds it to the Start menu and registers it as a browser.
@@ -105,10 +105,9 @@ hands it to LinkRouter, and the picker appears.
 | Open it in a specific profile | Pick the row for that profile, such as *Google Chrome (Work)* |
 | Skip the picker for a site from now on | Tick **Always open ... in the browser I pick**, then pick one |
 | Copy the link without opening it | Click **Copy** |
-| Decide not to open it | Click **Don't open** |
-| Drop a link you clicked but no longer need | Click **Changed my mind** |
-| Report a link an app opened on its own | Click **I didn't click this** |
-| Just close the picker | Press `Esc` or the window's close button |
+| Not open it | Click **Cancel** or press `Esc` |
+| Report a link an app opened on its own, and block the app or site | Click **I didn't click this** |
+| Change or remove a remembered or blocked site | Open LinkRouter, then **Rules and sites** |
 
 The same guide is inside the app, under **How to use** on the setup screen.
 
@@ -127,11 +126,25 @@ The check runs on your PC against a built-in list of well-known names in
 page itself is safe, and it doesn't know every company, so no warning isn't a
 guarantee.
 
-### Remembered sites
+For a page on shared hosting, such as `someone.github.io`, the picker names the
+service and the customer, because the page isn't the hosting company's own.
 
-A remembered site covers its subdomains. The setup screen lists them with a
-**Remove** button. A link that looks dangerous always shows the picker, even for
-a remembered site.
+### Rules and sites
+
+<p align="center">
+  <img src="docs/rules.png" alt="The Rules and sites window, with remembered sites, blocked sites, blocked apps and recently blocked links" width="460">
+</p>
+
+**Rules and sites** on the setup screen opens a window with:
+
+- **Remembered sites.** Choose another browser or profile, block the site, or
+  remove it. A link that looks dangerous still shows the picker.
+- **Blocked sites and apps.** Their links close without showing the picker. Type
+  a site to block it here. To block an app, click **I didn't click this** when it
+  opens a link.
+- **Recently blocked links.** Look here if a link won't open.
+
+A site covers its subdomains.
 
 ### The app a link came from
 
@@ -152,7 +165,7 @@ Store version has no button, because the Store updates it.
 
 ### Your privacy
 
-Your history and remembered sites stay on this PC, in `history.jsonl` and
+Your history and rules stay on this PC, in `history.jsonl` and
 `rules.json` in `%LOCALAPPDATA%\LinkRouter`. LinkRouter never sends them
 anywhere and has no telemetry. Delete the files at any time to clear them.
 
@@ -201,7 +214,7 @@ cargo test --workspace
 To publish a release, set the new version in `Cargo.toml` and
 `src-tauri/tauri.conf.json`, run `cargo check` to update `Cargo.lock`, and push
 it. Then push a tag with the same version, for example
-`git tag v0.3.1 && git push origin v0.3.1`. The Release workflow checks that they
+`git tag v0.4.0 && git push origin v0.4.0`. The Release workflow checks that they
 match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 
@@ -237,12 +250,12 @@ The images to upload to the Store listing are in `msix/store`.
 | `msix` | Store package manifest, identity, icons and listing images. |
 | `scripts` | Builds the installer, the Store package and the images. |
 | `site` | The website, published by GitHub Pages. |
-| `ui` | The picker and setup screens (plain HTML, CSS and JS, no build step). |
+| `ui` | The picker, setup and rules screens (plain HTML, CSS and JS, no build step). |
 
 ## Roadmap
 
 1. ~~Windows core and the picker popup~~
 2. Simple rules ("links from Teams open in Edge (Work)"), after
-   ~~remembered sites and fake link warnings~~
+   ~~remembered sites, blocking and fake link warnings~~
 3. Private link insights built from the local history, with suggested rules
 4. ~~Installer, Store package and tray icon~~, pause toggle, then macOS and Linux

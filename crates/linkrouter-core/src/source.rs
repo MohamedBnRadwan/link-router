@@ -2,6 +2,16 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Parts of Windows that open links for many apps. Blocking one of them would
+/// block links from all those apps.
+const SHARED: &[&str] = &[
+    "applicationframehost.exe",
+    "explorer.exe",
+    "runtimebroker.exe",
+    "sihost.exe",
+    "svchost.exe",
+];
+
 /// The app that opened a link, such as Teams, Slack or Outlook.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceApp {
@@ -39,6 +49,13 @@ impl SourceApp {
             guessed: false,
         }
     }
+
+    /// Whether blocking this app would block only this app.
+    pub fn can_be_blocked(&self) -> bool {
+        !SHARED
+            .iter()
+            .any(|exe| self.exe_name.eq_ignore_ascii_case(exe))
+    }
 }
 
 #[cfg(test)]
@@ -53,6 +70,14 @@ mod tests {
         );
         assert_eq!(app.exe_name, "ms-teams.exe");
         assert_eq!(app.display_name, "Microsoft Teams");
+    }
+
+    #[test]
+    fn parts_of_windows_cannot_be_blocked() {
+        let slack = SourceApp::from_path(r"C:\Tools\slack.exe", None);
+        let explorer = SourceApp::from_path(r"C:\Windows\Explorer.EXE", None);
+        assert!(slack.can_be_blocked());
+        assert!(!explorer.can_be_blocked());
     }
 
     #[test]

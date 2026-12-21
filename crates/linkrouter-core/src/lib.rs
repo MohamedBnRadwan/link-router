@@ -19,9 +19,9 @@ pub mod terms;
 pub mod update;
 
 pub use browser::{BrowserFamily, BrowserTarget};
-pub use history::{CancelReason, Decision, HistoryEntry, HistoryStore};
+pub use history::{BlockedBy, CancelReason, Decision, HistoryEntry, HistoryStore};
 pub use link::{Link, LinkError};
-pub use rules::RuleStore;
+pub use rules::{RuleStore, Rules};
 pub use safety::LinkCheck;
 pub use source::SourceApp;
 pub use terms::TermsStore;

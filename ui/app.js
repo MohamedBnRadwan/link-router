@@ -1,4 +1,4 @@
-// LinkRouter picker and setup screen.
+// LinkRouter's screens: the picker, setup, and "Rules and sites".
 // The page talks only to LinkRouter itself through Tauri commands. It makes no
 // network requests: the update check, when asked for, is done by LinkRouter.
 // The link history never leaves this computer.
@@ -103,9 +103,12 @@ function renderPick(ctx) {
   });
   v.slot("empty").hidden = ctx.browsers.length > 0;
 
-  root.querySelectorAll("[data-reason]").forEach((btn) =>
-    btn.addEventListener("click", () => call("cancel", { reason: btn.dataset.reason })),
-  );
+  const cancel = () => call("cancel", { reason: "dont_open" });
+  v.action("cancel").addEventListener("click", cancel);
+  v.action("report").addEventListener("click", async () => {
+    await call("cancel", { reason: "did_not_click" });
+    renderReport(ctx);
+  });
 
   const copy = v.action("copy");
   copy.addEventListener("click", async () => {
@@ -117,17 +120,53 @@ function renderPick(ctx) {
     }
   });
 
-  document.addEventListener("keydown", (e) => {
+  document.onkeydown = (e) => {
     if (e.key === "Escape") {
-      call("cancel", { reason: "dismissed" });
+      cancel();
     } else if (!dangerous && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
       const b = ctx.browsers[Number(e.key) - 1];
       if (b) openIn(b.id);
     }
-  });
+  };
 
   const first = list.querySelector("button");
   if (first && !dangerous) first.focus();
+}
+
+const closeOnEscape = (close) => (e) => {
+  if (e.key === "Escape") close();
+};
+
+// After "I didn't click this": offers to block the app and the site.
+function renderReport(ctx) {
+  const v = view("report-view");
+  const { site } = ctx.link.check;
+  const close = () => call("close_app");
+  document.onkeydown = closeOnEscape(close);
+  v.action("close").addEventListener("click", close);
+
+  const block = (name, command, args) => {
+    const button = v.action(name);
+    button.addEventListener("click", async () => {
+      await call(command, args);
+      button.textContent = "Blocked";
+      button.disabled = true;
+      v.action("close").focus();
+    });
+  };
+  v.slot("app-row").hidden = !ctx.can_block_app;
+  if (ctx.can_block_app) {
+    v.slot("app-name").textContent = ctx.source.display_name;
+    v.slot("app-note").textContent = ctx.source.guessed
+      ? "This app probably opened the link. None of its links will open."
+      : "This app opened the link. None of its links will open.";
+    block("block-app", "block_app");
+  }
+  v.slot("site-row").hidden = !site;
+  v.slot("site-name").textContent = site;
+  block("block-site", "block_site", { address: site });
+  v.action("close").focus();
+  reveal();
 }
 
 // Percent-codes are easier to read decoded, unless that would hide something:
@@ -178,6 +217,7 @@ function renderLink(v, link) {
     const encrypted = url.protocol === "https:" ? "Encrypted (HTTPS). " : "";
     findings.push({ level: "ok", message: `${encrypted}No warning signs in the address.` });
   }
+  if (check.hosting) findings.push({ level: "info", message: check.hosting });
   for (const f of findings) {
     const li = document.createElement("li");
     li.className = f.level;
@@ -271,27 +311,95 @@ function renderStatus(v, status) {
   v.action("unregister").hidden = status.packaged || !status.registered;
 }
 
-function renderRules(v, ctx) {
-  v.slot("rules-section").hidden = ctx.rules.length === 0;
-  v.slot("rules").replaceChildren(
-    ...ctx.rules.map((rule) => {
-      const li = document.createElement("li");
-      li.className = "rule";
-      const text = document.createElement("span");
-      text.textContent = `${rule.site} opens in ${rule.browser_name}`;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "ghost small";
-      remove.textContent = "Remove";
-      remove.setAttribute("aria-label", `Remove ${rule.site}`);
-      remove.addEventListener("click", async () => {
-        ctx.rules = await call("forget_site", { site: rule.site });
-        renderRules(v, ctx);
-      });
-      li.append(text, remove);
-      return li;
-    }),
-  );
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// The "Rules and sites" window.
+async function renderRules(ctx) {
+  const v = view("rules-view");
+  const close = () => call("close_window");
+  document.onkeydown = closeOnEscape(close);
+  v.action("close").addEventListener("click", close);
+
+  // Every change returns the rules as they are now.
+  const change = async (command, args) => {
+    const saved = await call(command, args);
+    document.querySelector(".error-bar")?.remove();
+    show(saved);
+  };
+  const removeButton = (name, command, args) => {
+    const button = element("button", "ghost small", "Remove");
+    button.type = "button";
+    button.setAttribute("aria-label", `Remove ${name}`);
+    button.addEventListener("click", () => change(command, args));
+    return button;
+  };
+
+  // A site with a list of what to do with it: a browser, or "Never open".
+  const siteRow = (site, browserId) => {
+    const li = element("li", "");
+    const select = element("select", "");
+    select.setAttribute("aria-label", `What to do with ${site}`);
+    for (const b of ctx.browsers) select.append(new Option(`Open in ${b.name}`, b.id));
+    if (browserId && !ctx.browsers.some((b) => b.id === browserId)) {
+      // The browser or profile is gone, so the picker shows for this site.
+      select.prepend(new Option("Ask, because the browser is gone", browserId));
+    }
+    select.append(new Option("Never open (blocked)", ""));
+    select.value = browserId;
+    select.addEventListener("change", async () => {
+      try {
+        if (select.value) await change("remember_site", { site, browserId: select.value });
+        else await change("block_site", { address: site });
+        root.querySelector(`[data-site="${CSS.escape(site)}"]`)?.focus();
+      } catch {
+        select.value = browserId;
+      }
+    });
+    select.dataset.site = site;
+    li.append(element("span", "rule-name", site), select, removeButton(site, "forget_site", { site }));
+    return li;
+  };
+  const appRow = ([exeName, name]) => {
+    const li = element("li", "");
+    li.append(
+      element("span", "rule-name", name),
+      element("span", "rule-note", exeName),
+      removeButton(name, "unblock_app", { exeName }),
+    );
+    return li;
+  };
+  const linkRow = ({ url, timestamp, source, decision }) => {
+    const li = element("li", "");
+    const app = source ? source.display_name : "an unknown app";
+    const why = decision.by === "app" ? "app blocked" : "site blocked";
+    const when = new Date(timestamp * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    li.append(element("span", "rule-link", url), element("span", "rule-note", `${when}, from ${app} (${why})`));
+    return li;
+  };
+
+  const show = ({ rules, blocked_links: links }) => {
+    const sites = Object.entries(rules.sites);
+    const apps = Object.entries(rules.blocked_apps);
+    v.slot("sites").replaceChildren(...sites.map(([site, id]) => siteRow(site, id)));
+    v.slot("blocked-sites").replaceChildren(...rules.blocked_sites.map((site) => siteRow(site, "")));
+    v.slot("blocked-apps").replaceChildren(...apps.map(appRow));
+    v.slot("blocked-links").replaceChildren(...links.map(linkRow));
+    v.slot("no-sites").hidden = sites.length > 0;
+    v.slot("no-apps").hidden = apps.length > 0;
+    v.slot("no-links").hidden = links.length > 0;
+  };
+  v.slot("add-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const address = v.slot("address");
+    await change("block_site", { address: address.value });
+    address.value = "";
+  });
+  show(await call("get_rules"));
 }
 
 // Asks for the newest version only when the button is pressed.
@@ -327,7 +435,6 @@ function renderUpdate(v, ctx) {
 
 function renderSetup(ctx) {
   const v = view("setup-view");
-  renderRules(v, ctx);
   renderUpdate(v, ctx);
   renderStatus(v, ctx.status);
 
@@ -368,6 +475,7 @@ function renderSetup(ctx) {
   v.action("settings").addEventListener("click", () => call("open_default_apps"));
   v.action("close").addEventListener("click", () => call("close_app"));
   v.action("help").addEventListener("click", () => renderHelp(ctx));
+  v.action("rules").addEventListener("click", () => call("open_rules"));
   // Pick up the change after the person returns from Windows Settings.
   window.onfocus = refresh;
 }
@@ -427,6 +535,7 @@ async function start() {
   const ctx = await call("get_context");
   if (ctx.mode === "pick") renderPick(ctx);
   else if (ctx.mode === "invalid") renderInvalid(ctx);
+  else if (ctx.mode === "rules") await renderRules(ctx);
   else if (!ctx.status.terms_accepted) await renderTerms(ctx);
   else renderSetup(ctx);
   await reveal();

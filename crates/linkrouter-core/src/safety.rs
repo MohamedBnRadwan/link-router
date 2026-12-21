@@ -40,6 +40,8 @@ pub struct LinkCheck {
     pub site: String,
     /// The well-known company this domain belongs to.
     pub owner: Option<&'static str>,
+    /// Says whose page this is when it is on a shared hosting service.
+    pub hosting: Option<String>,
 }
 
 struct Brand {
@@ -138,12 +140,38 @@ const COUNTRY_SECOND_LEVELS: Names = &[
     "ac", "co", "com", "edu", "go", "gob", "gov", "mil", "ne", "net", "or", "org", "sch",
 ];
 
-/// Services where every customer gets their own name in front.
-#[rustfmt::skip]
-const SHARED_SUFFIXES: Names = &[
-    "azurewebsites.net", "blob.core.windows.net", "blogspot.com", "firebaseapp.com", "github.io",
-    "gitlab.io", "herokuapp.com", "netlify.app", "notion.site", "onrender.com", "pages.dev",
-    "sharepoint.com", "vercel.app", "web.app", "workers.dev", "wordpress.com",
+/// A service where every customer gets their own name in front of `suffix`.
+struct Hosting {
+    suffix: &'static str,
+    service: &'static str,
+    company: &'static str,
+}
+
+const fn hosting(suffix: &'static str, service: &'static str, company: &'static str) -> Hosting {
+    Hosting {
+        suffix,
+        service,
+        company,
+    }
+}
+
+const SHARED_HOSTING: &[Hosting] = &[
+    hosting("azurewebsites.net", "Azure App Service", "Microsoft"),
+    hosting("blob.core.windows.net", "Azure Storage", "Microsoft"),
+    hosting("blogspot.com", "Blogger", "Google"),
+    hosting("firebaseapp.com", "Firebase Hosting", "Google"),
+    hosting("github.io", "GitHub Pages", "GitHub"),
+    hosting("gitlab.io", "GitLab Pages", "GitLab"),
+    hosting("herokuapp.com", "Heroku", "Heroku"),
+    hosting("netlify.app", "Netlify", "Netlify"),
+    hosting("notion.site", "Notion", "Notion"),
+    hosting("onrender.com", "Render", "Render"),
+    hosting("pages.dev", "Cloudflare Pages", "Cloudflare"),
+    hosting("sharepoint.com", "SharePoint", "Microsoft"),
+    hosting("vercel.app", "Vercel", "Vercel"),
+    hosting("web.app", "Firebase Hosting", "Google"),
+    hosting("wordpress.com", "WordPress.com", "WordPress.com"),
+    hosting("workers.dev", "Cloudflare Workers", "Cloudflare"),
 ];
 
 /// Two-letter endings that anyone uses, not just companies in that country.
@@ -197,6 +225,7 @@ pub fn check(link: &Link) -> LinkCheck {
     let mut findings = Vec::new();
     let mut site = String::new();
     let mut owner = None;
+    let mut hosting = None;
 
     if let Ok(url) = Url::parse(link.as_str()) {
         let plain_http = url.scheme() == "http";
@@ -206,6 +235,12 @@ pub fn check(link: &Link) -> LinkCheck {
                 let name = split_host(host);
                 site = name.site.to_string();
                 owner = owner_of(host);
+                hosting = shared_hosting(host).map(|h| {
+                    format!(
+                        "Hosted on {} by “{}”. It isn't an official {} site.",
+                        h.service, name.label, h.company
+                    )
+                });
                 check_domain(host, &name, owner.is_some(), &mut findings);
                 if plain_http && !is_local_name(host) {
                     findings.push(not_encrypted());
@@ -234,6 +269,7 @@ pub fn check(link: &Link) -> LinkCheck {
         findings,
         site,
         owner,
+        hosting,
     }
 }
 
@@ -303,8 +339,8 @@ fn split_host(host: &str) -> HostName<'_> {
 
     let country_ending =
         count > 2 && tld.len() == 2 && COUNTRY_SECOND_LEVELS.contains(&labels[count - 2]);
-    let suffix_labels = match shared_suffix(host) {
-        Some(suffix) => suffix.split('.').count(),
+    let suffix_labels = match shared_hosting(host) {
+        Some(hosting) => hosting.suffix.split('.').count(),
         None if country_ending => 2,
         None => 1,
     };
@@ -327,11 +363,10 @@ fn split_host(host: &str) -> HostName<'_> {
 }
 
 /// The shared service that `host` is a customer of.
-fn shared_suffix(host: &str) -> Option<&'static str> {
-    SHARED_SUFFIXES
+fn shared_hosting(host: &str) -> Option<&'static Hosting> {
+    SHARED_HOSTING
         .iter()
-        .copied()
-        .find(|suffix| host != *suffix && is_under(host, suffix))
+        .find(|h| host != h.suffix && is_under(host, h.suffix))
 }
 
 /// Whether `host` is `domain` or one of its subdomains.
@@ -342,7 +377,7 @@ fn is_under(host: &str, domain: &str) -> bool {
 
 fn owner_of(host: &str) -> Option<&'static str> {
     // A customer's site on a company's hosting is not that company's site.
-    if shared_suffix(host).is_some() {
+    if shared_hosting(host).is_some() {
         return None;
     }
     BRANDS
@@ -546,6 +581,19 @@ mod tests {
         assert_eq!(run("https://github.com/").owner, Some("GitHub"));
         assert_eq!(run("https://someone.github.io/").owner, None);
         assert_eq!(run("https://notmicrosoft.com/").owner, None);
+    }
+
+    #[test]
+    fn says_who_made_a_page_on_shared_hosting() {
+        let check = run("https://someone.github.io/page");
+        assert_eq!(check.level, Level::Ok);
+        assert_eq!(
+            check.hosting.as_deref(),
+            Some("Hosted on GitHub Pages by “someone”. It isn't an official GitHub site.")
+        );
+        assert!(run("https://www.shop.vercel.app/").hosting.is_some());
+        assert_eq!(run("https://github.com/").hosting, None);
+        assert_eq!(run("https://github.io/").hosting, None);
     }
 
     #[test]

@@ -5,7 +5,7 @@ use std::{fs, io};
 
 /// Version of the terms in `src-tauri/terms.txt`. Raise it when they change,
 /// so everyone is asked again.
-pub const TERMS_VERSION: u32 = 2;
+pub const TERMS_VERSION: u32 = 3;
 
 /// The file in the data folder that holds the last accepted version.
 #[derive(Debug, Clone)]

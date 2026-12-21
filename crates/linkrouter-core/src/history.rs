@@ -18,13 +18,13 @@ use crate::source::SourceApp;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CancelReason {
-    /// "Don't open": the person decided not to open this link.
+    /// "Cancel", Esc or the window's close button.
     DontOpen,
-    /// "Changed my mind": the click was intended, but no longer wanted.
+    /// "Changed my mind", a button in versions before 0.4.
     ChangedMind,
     /// "I didn't click this": an app opened the link on its own.
     DidNotClick,
-    /// The picker was closed with Esc or the window's close button.
+    /// Esc or the window's close button in versions before 0.4.
     Dismissed,
 }
 
@@ -32,12 +32,18 @@ impl CancelReason {
     pub fn from_key(key: &str) -> Option<Self> {
         match key {
             "dont_open" => Some(Self::DontOpen),
-            "changed_mind" => Some(Self::ChangedMind),
             "did_not_click" => Some(Self::DidNotClick),
-            "dismissed" => Some(Self::Dismissed),
             _ => None,
         }
     }
+}
+
+/// Which kind of rule kept a link from opening.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlockedBy {
+    Site,
+    App,
 }
 
 /// What happened to a link.
@@ -53,6 +59,10 @@ pub enum Decision {
     },
     Cancelled {
         reason: CancelReason,
+    },
+    /// Not opened because its site or app is blocked. The picker didn't show.
+    Blocked {
+        by: BlockedBy,
     },
 }
 
@@ -134,6 +144,15 @@ impl HistoryStore {
         Ok(entries)
     }
 
+    /// The latest blocked links, newest first.
+    pub fn blocked(&self, limit: usize) -> io::Result<Vec<HistoryEntry>> {
+        let mut entries = self.read_all()?;
+        entries.retain(|entry| matches!(entry.decision, Decision::Blocked { .. }));
+        entries.reverse();
+        entries.truncate(limit);
+        Ok(entries)
+    }
+
     /// Deletes the whole history.
     pub fn clear(&self) -> io::Result<()> {
         match fs::remove_file(&self.path) {
@@ -203,6 +222,24 @@ mod tests {
         store.clear().unwrap();
         store.clear().unwrap();
         assert!(store.read_all().unwrap().is_empty());
+    }
+
+    #[test]
+    fn lists_the_latest_blocked_links_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = HistoryStore::new(dir.path().join("h.jsonl"));
+        let by_site = entry(Decision::Blocked {
+            by: BlockedBy::Site,
+        });
+        let by_app = entry(Decision::Blocked { by: BlockedBy::App });
+        let cancelled = entry(Decision::Cancelled {
+            reason: CancelReason::DontOpen,
+        });
+        for entry in [&by_site, &by_app, &cancelled] {
+            store.append(entry).unwrap();
+        }
+        assert_eq!(store.blocked(1).unwrap(), vec![by_app.clone()]);
+        assert_eq!(store.blocked(9).unwrap(), vec![by_app, by_site]);
     }
 
     #[test]

@@ -240,7 +240,7 @@ const sample = {
     url: "https://github.com/MohamedBnRadwan/link-router/pulls",
     check: { level: "ok", findings: [], site: "github.com", owner: "GitHub" },
   },
-  rules: [],
+  can_block_app: true,
   version: appVersion,
   source: { exe_name: "slack.exe", display_name: "Slack", exe_path: "C:\\Slack\\slack.exe" },
   browsers: [
@@ -265,7 +265,20 @@ const fakeLink = {
     }],
   },
 };
-const rememberedSite = { site: "github.com", browser_name: "Google Chrome (Work)" };
+// What get_rules returns.
+const savedRules = {
+  rules: {
+    sites: { "github.com": "Google Chrome:Work", "youtube.com": "Google Chrome:Personal" },
+    blocked_sites: ["example.net"],
+    blocked_apps: { "updater.exe": "Example Updater" },
+  },
+  blocked_links: [{
+    timestamp: Date.UTC(2026, 11, 21, 12) / 1000,
+    url: "https://promo.example.org/offer",
+    source: { display_name: "Example Updater" },
+    decision: { action: "blocked", by: "app" },
+  }],
+};
 const storeStatus = { supported: true, registered: true, is_default: true, packaged: true, terms_accepted: true, autostart: null };
 const exeStatus = { supported: true, registered: true, is_default: false, packaged: false, terms_accepted: true, autostart: false };
 const storePath = "C:\\Users\\you\\AppData\\Local\\Packages\\LinkRouter\\LocalState\\history.jsonl";
@@ -277,6 +290,7 @@ async function appScreen({ dark = false, help = false, scale = 1, status, ...dat
   const { identifier } = await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `window.__TAURI__ = { core: { invoke: async (cmd, args) => {
       if (cmd === "get_context") return ${JSON.stringify(context)};
+      if (cmd === "get_rules") return ${JSON.stringify(savedRules)};
       if (cmd === "get_status") return ${JSON.stringify(status)};
       if (cmd === "show_window") window.shownHeight = args.height;
     } } };`,
@@ -284,7 +298,8 @@ async function appScreen({ dark = false, help = false, scale = 1, status, ...dat
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }],
   });
-  await setSize(440, 520, scale);
+  const width = data.mode === "rules" ? 540 : 440; // Same as show_window.
+  await setSize(width, 520, scale);
   const loaded = event("Page.loadEventFired");
   await send("Page.navigate", { url: pathToFileURL(join(repo, "ui/index.html")).href });
   await loaded;
@@ -296,7 +311,7 @@ async function appScreen({ dark = false, help = false, scale = 1, status, ...dat
       document.querySelector('[data-action="help"]').click(); return ${shown}; })()`);
   }
   height = Math.min(760, Math.max(240, height)); // Same limits as show_window.
-  await setSize(440, height, scale);
+  await setSize(width, height, scale);
   const png = await capture();
   await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   await send("Page.navigate", { url: "about:blank" });
@@ -309,8 +324,9 @@ async function docs() {
   await save("docs/picker.png", (await appScreen({ mode: "pick", status, scale: 2 })).png);
   await save("docs/warning.png", (await appScreen({ mode: "pick", status, link: fakeLink, scale: 2 })).png);
   await save("docs/setup.png", (await appScreen({
-    mode: "setup", status, history_path: exePath, rules: [rememberedSite], scale: 2,
+    mode: "setup", status, history_path: exePath, scale: 2,
   })).png);
+  await save("docs/rules.png", (await appScreen({ mode: "rules", status, scale: 2 })).png);
   await save("docs/help.png", (await appScreen({ mode: "setup", status, help: true })).png);
 }
 
@@ -431,7 +447,7 @@ async function storeListing() {
   await screenshot("4-setup", "Set it as your default browser once",
     "Your link history stays on this PC. LinkRouter sends nothing to the internet.", { mode: "setup" });
   await screenshot("5-help", "A short guide is built in",
-    "Open a link, copy it, or say you never clicked it.", { mode: "setup", help: true });
+    "Open a link, copy it, or block the app that opened it.", { mode: "setup", help: true });
 }
 
 try {

@@ -1,6 +1,6 @@
 LinkRouter: Terms of Use and Privacy
 
-Version 2, December 2026
+Version 3, December 2026
 
 1. What LinkRouter does
 
@@ -29,8 +29,9 @@ button, because the Store updates it.
 Microsoft Edge WebView2, a part of Windows, draws LinkRouter's windows. The
 Microsoft privacy statement covers WebView2.
 
-If you ask LinkRouter to always open a site in one browser, it saves that
-choice on this PC too. You can remove it on the setup screen.
+If you ask LinkRouter to always open a site in one browser, or to block a site
+or an app, it saves that choice on this PC too. You can change or remove it
+under "Rules and sites" on the setup screen.
 
 You can delete the history file at any time. The setup screen shows where it
 is.
