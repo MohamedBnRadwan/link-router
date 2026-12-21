@@ -51,16 +51,8 @@ fn extract_icon(exe_path: &str, size: u32) -> Option<HICON> {
     let wide = to_wide(exe_path);
     let mut large: HICON = std::ptr::null_mut();
     // SAFETY: `wide` is null-terminated and we ask for one icon.
-    let result = unsafe {
-        SHDefExtractIconW(
-            wide.as_ptr(),
-            0,
-            0,
-            &mut large,
-            std::ptr::null_mut(),
-            size,
-        )
-    };
+    let result =
+        unsafe { SHDefExtractIconW(wide.as_ptr(), 0, 0, &mut large, std::ptr::null_mut(), size) };
     // Zero is S_OK; S_FALSE means there is no icon.
     (result == 0 && !large.is_null()).then_some(large)
 }
