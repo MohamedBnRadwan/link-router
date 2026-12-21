@@ -62,7 +62,7 @@ const terms = `<p>${escape(version)}</p>\n${sections
   .join("\n")}`;
 
 const privacy = `<p>${escape(version)}</p>
-<p>This policy covers the Windows app LinkRouter: Browser Picker, by MohamedBnRadwan, and this website.</p>
+<p>This policy covers the Windows app LinkRouter: Browser Picker, by mo.radwan (MohamedBnRadwan on GitHub), and this website.</p>
 <h2>What the app does with your information</h2>
 ${section("Your privacy")}
 <h2>This website</h2>

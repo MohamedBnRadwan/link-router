@@ -61,7 +61,7 @@ macOS and Linux come later.
 
 1. Open the latest successful [CI run](https://github.com/MohamedBnRadwan/link-router/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
    and download `linkrouter-setup-x64` under *Artifacts*. You need to be signed
-   in to GitHub. From version 0.3.0, the installer is also on the
+   in to GitHub. From version 0.3.1, the installer is also on the
    [releases page](https://github.com/MohamedBnRadwan/link-router/releases/latest).
 2. Unzip it, run the installer and accept the terms. It installs LinkRouter for
    your account only, adds it to the Start menu and registers it as a browser.
@@ -201,7 +201,7 @@ cargo test --workspace
 To publish a release, set the new version in `Cargo.toml` and
 `src-tauri/tauri.conf.json`, run `cargo check` to update `Cargo.lock`, and push
 it. Then push a tag with the same version, for example
-`git tag v0.3.0 && git push origin v0.3.0`. The Release workflow checks that they
+`git tag v0.3.1 && git push origin v0.3.1`. The Release workflow checks that they
 match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 

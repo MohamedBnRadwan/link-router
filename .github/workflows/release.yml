@@ -1,7 +1,7 @@
 name: Release
 
 # Builds the installer and linkrouter.exe for Windows x64, x86 (32-bit) and
-# ARM64. Pushing a tag such as v0.3.0 publishes the files as a GitHub Release.
+# ARM64. Pushing a tag such as v0.3.1 publishes the files as a GitHub Release.
 # The tag must match the version in Cargo.toml, or the app would keep offering
 # the update it already has.
 #

@@ -1,6 +1,6 @@
 {
-  "name": "MohamedBnRadwan.LinkRouter",
-  "publisher": "CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID",
-  "publisherDisplayName": "MohamedBnRadwan",
+  "name": "mo.radwan.LinkRouterBrowserPicker",
+  "publisher": "CN=385D90BC-2B9F-4570-BF27-8F0CBAEA9290",
+  "publisherDisplayName": "mo.radwan",
   "displayName": "LinkRouter: Browser Picker"
 }
