@@ -91,7 +91,9 @@ impl RuleStore {
     pub fn block_app(&self, app: &SourceApp) -> io::Result<()> {
         self.update(|rules| {
             let exe_name = app.exe_name.to_lowercase();
-            rules.blocked_apps.insert(exe_name, app.display_name.clone());
+            rules
+                .blocked_apps
+                .insert(exe_name, app.display_name.clone());
         })
     }
 
