@@ -185,7 +185,13 @@ fn file_description(path: &str) -> Option<String> {
             && len >= 4
         {
             let pairs = std::slice::from_raw_parts(ptr as *const u16, (len / 2) as usize);
-            langs.extend(pairs.chunks_exact(2).map(|c| (c[0], c[1])));
+            langs.extend(
+                pairs
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|&[lang, cp]| (lang, cp)),
+            );
         }
         // Common fallbacks: US English with Unicode or Windows-1252.
         langs.extend([(0x0409, 0x04B0), (0x0409, 0x04E4)]);
