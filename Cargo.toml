@@ -17,6 +17,8 @@ thiserror = "2"
 url = "2"
 dirs = "6"
 tempfile = "3"
+png = "0.18"
+base64 = "0.22"
 
 [profile.release]
 codegen-units = 1

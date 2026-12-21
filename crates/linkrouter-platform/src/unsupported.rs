@@ -25,3 +25,7 @@ pub fn registration_status() -> RegistrationStatus {
 pub fn open_default_apps_settings() -> Result<(), PlatformError> {
     Err(PlatformError::Unsupported)
 }
+
+pub fn app_icon_data_url(_exe_path: &str) -> Option<String> {
+    None
+}

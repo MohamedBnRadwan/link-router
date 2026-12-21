@@ -12,6 +12,8 @@ serde_json.workspace = true
 thiserror.workspace = true
 url.workspace = true
 dirs.workspace = true
+png.workspace = true
+base64.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

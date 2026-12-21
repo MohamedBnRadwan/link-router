@@ -7,6 +7,7 @@
 
 pub mod browser;
 pub mod history;
+pub mod icon;
 pub mod link;
 pub mod paths;
 pub mod profiles;

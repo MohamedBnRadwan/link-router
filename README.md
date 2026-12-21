@@ -17,7 +17,8 @@ first; macOS and Linux come later.
   `1`–`9` to pick, `Esc` to close.
 - **Decline a link** with a reason: *Don't open*, *Changed my mind*, or
   *I didn't click this* (for apps that open links on their own).
-- **Shows which app opened the link**, such as Microsoft Teams or Slack.
+- **Shows which app you clicked the link in**, with the app's icon and name,
+  such as Microsoft Teams or Slack, or *Unknown app* if it can't tell.
 - **Local history** of every link and what you chose, kept in
   `%LOCALAPPDATA%\LinkRouter\history.jsonl`. It never leaves your PC: the app
   makes no network requests and has no telemetry.
@@ -46,8 +47,13 @@ WebView2 is required. It ships with Windows 11 and current Windows 10.
 
 Click a link in any app, such as Teams, Slack, Outlook or a PDF reader.
 Instead of opening a browser straight away, Windows hands the link to
-LinkRouter and the picker appears. It shows the link's site, the full link,
-and the app that opened it.
+LinkRouter and the picker appears.
+
+At the top, the picker shows **which app you clicked the link in**, with that
+app's icon, for example *You clicked this link in Slack*. LinkRouter finds the
+app from the process that asked Windows to open the link, skipping helpers
+such as `cmd.exe`. If it can't tell, it shows *Unknown app*. Below that come
+the link's site, the full link and your browsers.
 
 | To... | Do this |
 | --- | --- |

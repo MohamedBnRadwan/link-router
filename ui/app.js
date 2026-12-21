@@ -58,10 +58,7 @@ function renderPick(ctx) {
   const url = v.slot("url");
   url.textContent = ctx.link.url;
   url.title = ctx.link.url;
-  v.slot("source").textContent = ctx.source
-    ? `Opened by ${ctx.source.display_name}`
-    : "Opened by an unknown app";
-  if (ctx.source && ctx.source.exe_path) v.slot("source").title = ctx.source.exe_path;
+  renderSource(v, ctx);
 
   const list = v.slot("browsers");
   ctx.browsers.forEach((b, i) => {
@@ -124,6 +121,38 @@ function renderPick(ctx) {
 
   const first = list.querySelector("button");
   if (first) first.focus();
+}
+
+// The "You clicked this link in <app>" line, with the app's own icon when
+// Windows gives us one and a letter badge otherwise.
+function renderSource(v, ctx) {
+  const box = v.slot("from");
+  const icon = v.slot("from-icon");
+  const name = v.slot("from-name");
+  const exe = v.slot("from-exe");
+  const src = ctx.source;
+  if (!src) {
+    box.classList.add("unknown");
+    name.textContent = "Unknown app";
+    icon.textContent = "?";
+    box.title = "LinkRouter couldn't tell which app opened this link.";
+    return;
+  }
+  name.textContent = src.display_name;
+  if (src.exe_name.toLowerCase() !== `${src.display_name}.exe`.toLowerCase()) {
+    exe.textContent = src.exe_name;
+  }
+  box.title = src.exe_path || src.exe_name;
+  if (ctx.source_icon) {
+    const img = document.createElement("img");
+    img.src = ctx.source_icon;
+    img.alt = "";
+    icon.append(img);
+    icon.classList.add("has-img");
+  } else {
+    icon.textContent = src.display_name.charAt(0).toUpperCase();
+    icon.style.background = badgeColor(src.display_name);
+  }
 }
 
 let opening = false;

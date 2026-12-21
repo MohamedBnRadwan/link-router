@@ -13,8 +13,15 @@
     <template id="pick-view">
       <header class="head">
         <h1>Open this link in…</h1>
-        <p class="source" data-slot="source"></p>
       </header>
+      <section class="from" data-slot="from">
+        <span class="from-icon" data-slot="from-icon" aria-hidden="true"></span>
+        <div class="from-text">
+          <span class="from-label">You clicked this link in</span>
+          <strong class="from-name" data-slot="from-name"></strong>
+        </div>
+        <span class="from-exe" data-slot="from-exe"></span>
+      </section>
       <section class="link-card">
         <div class="link-text">
           <div class="host" data-slot="host"></div>
@@ -93,7 +100,12 @@
         </section>
         <section>
           <h2>Open a link</h2>
-          <p>Click a link in any app, such as Teams, Slack, Outlook or a PDF. Instead of a browser, the LinkRouter picker appears, showing the link and which app opened it.</p>
+          <p>Click a link in any app, such as Teams, Slack, Outlook or a PDF. Instead of a browser, the LinkRouter picker appears.</p>
+          <ul>
+            <li>The highlighted box at the top shows <strong>which app you clicked the link in</strong>, with that app’s icon, such as “You clicked this link in Slack”.</li>
+            <li>If LinkRouter can’t tell, it shows <strong>Unknown app</strong>.</li>
+            <li>Every link is saved to your history together with that app.</li>
+          </ul>
           <ul>
             <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
             <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>

@@ -48,6 +48,11 @@ pub fn detect_source_app() -> Option<SourceApp> {
     imp::detect_source_app()
 }
 
+/// The icon of an app, as a PNG `data:` URL the picker can show.
+pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
+    imp::app_icon_data_url(exe_path)
+}
+
 /// Registers LinkRouter as a browser for the current user. No admin rights
 /// are needed. The person still has to choose it as the default browser in
 /// the OS settings.

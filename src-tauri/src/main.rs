@@ -82,6 +82,8 @@ struct Context {
     mode: &'static str,
     link: Option<LinkInfo>,
     source: Option<SourceApp>,
+    /// Icon of the source app as a PNG data URL, when it can be read.
+    source_icon: Option<String>,
     error: Option<String>,
     raw: Option<String>,
     browsers: Vec<BrowserTarget>,
@@ -111,10 +113,15 @@ fn get_context(state: State<'_, AppState>) -> Context {
             Some(raw.clone()),
         ),
     };
+    let source_icon = source
+        .as_ref()
+        .and_then(|s| s.exe_path.as_deref())
+        .and_then(linkrouter_platform::app_icon_data_url);
     Context {
         mode,
         link,
         source,
+        source_icon,
         error,
         raw,
         browsers: state.browsers.clone(),
