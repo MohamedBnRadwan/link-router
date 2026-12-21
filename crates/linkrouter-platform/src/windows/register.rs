@@ -95,12 +95,16 @@ pub fn registration_status() -> RegistrationStatus {
         .and_then(|k| k.get_value::<String, _>(APP_KEY))
         .is_ok()
         && hkcu.open_subkey(PROG_ID_PATH).is_ok();
-    let is_default = ["UserChoiceLatest", "UserChoice"].iter().any(|choice| {
-        hkcu.open_subkey(format!(
-            r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\{choice}"
-        ))
-        .and_then(|k| k.get_value::<String, _>("ProgId"))
-        .is_ok_and(|id| id.eq_ignore_ascii_case(PROG_ID))
+    // Only report LinkRouter as the default when it handles both http and
+    // https links; otherwise some links would still bypass it.
+    let is_default = ["http", "https"].iter().all(|scheme| {
+        ["UserChoiceLatest", "UserChoice"].iter().any(|choice| {
+            hkcu.open_subkey(format!(
+                r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\{choice}"
+            ))
+            .and_then(|k| k.get_value::<String, _>("ProgId"))
+            .is_ok_and(|id| id.eq_ignore_ascii_case(PROG_ID))
+        })
     });
     RegistrationStatus {
         registered,

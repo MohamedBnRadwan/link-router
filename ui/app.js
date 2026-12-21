@@ -39,7 +39,9 @@ async function call(cmd, args) {
 async function reveal() {
   // Let layout settle, then size the window to the content.
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const height = Math.ceil(document.documentElement.scrollHeight) + 2;
+  root.classList.add("measuring");
+  const height = Math.ceil(root.getBoundingClientRect().height) + 2;
+  root.classList.remove("measuring");
   await call("show_window", { height });
 }
 

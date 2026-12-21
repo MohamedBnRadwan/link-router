@@ -31,13 +31,19 @@
 
 html, body {
   margin: 0;
+  height: 100%;
   background: var(--bg);
   color: var(--text);
   user-select: none;
   overflow: hidden;
 }
 
-main { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px; }
+main { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px; height: 100%; }
+main > * { flex: none; }
+/* While measuring, let the page take its natural height. */
+main.measuring { height: auto; }
+/* If the window hits its maximum height, the browser list scrolls. */
+main > .browsers, main > section:has(.found) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 
 h1 { font-size: 17px; font-weight: 600; margin: 0; }
 h2 { font-size: 12px; font-weight: 600; margin: 0 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
