@@ -29,11 +29,22 @@ first; macOS and Linux come later.
 
 ## Install on Windows
 
-1. Download `linkrouter.exe` from the latest
-   [CI run](https://github.com/MohamedBnRadwan/link-router/actions) (artifact
-   `linkrouter-windows-x64`), or build it yourself (below).
+1. Download the file for your PC from the
+   [latest release](https://github.com/MohamedBnRadwan/link-router/releases/latest):
+
+   | Your Windows | Download |
+   | --- | --- |
+   | 64-bit Intel or AMD (most PCs) | [linkrouter-windows-x64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x64.exe) |
+   | ARM64 (Snapdragon / Copilot+ PCs, Surface Pro X) | [linkrouter-windows-arm64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-arm64.exe) |
+   | 32-bit (older PCs) | [linkrouter-windows-x86.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x86.exe) |
+
+   Not sure? Open *Settings > System > About* and look at *System type*.
+   Each release also has a `SHA256SUMS.txt` file to check the download.
+   The app isn't code-signed yet, so Windows SmartScreen may warn you the
+   first time: click *More info*, then *Run anyway*.
 2. Put it somewhere permanent, such as
-   `%LOCALAPPDATA%\Programs\LinkRouter\linkrouter.exe`. Windows remembers
+   `%LOCALAPPDATA%\Programs\LinkRouter\` (renaming it to `linkrouter.exe` is
+   fine). Windows remembers
    this path, so if you move the file later, register again.
 3. Run it. The setup screen opens.
 4. Click **Register**.
@@ -98,6 +109,10 @@ Settings, then delete `linkrouter.exe` and, if you like, the
 | `linkrouter.exe --unregister` | Removes that registration |
 
 ## Build
+
+To publish a new release, push a version tag (for example
+`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the
+x64, x86 and ARM64 files and attaches them to a GitHub Release.
 
 ```sh
 cargo build --release -p linkrouter     # target/release/linkrouter.exe
