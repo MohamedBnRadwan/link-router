@@ -193,8 +193,19 @@ function renderSetup(ctx) {
   });
   v.action("settings").addEventListener("click", () => call("open_default_apps"));
   v.action("close").addEventListener("click", () => call("close_app"));
+  v.action("help").addEventListener("click", () => renderHelp(ctx));
   // Pick up the change after the person returns from Windows Settings.
-  window.addEventListener("focus", refresh);
+  window.onfocus = refresh;
+}
+
+function renderHelp(ctx) {
+  window.onfocus = null;
+  const v = view("help-view");
+  v.action("back").addEventListener("click", () => {
+    renderSetup(ctx);
+    reveal();
+  });
+  reveal();
 }
 
 function renderInvalid(ctx) {

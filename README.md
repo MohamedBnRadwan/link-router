@@ -22,24 +22,74 @@ first; macOS and Linux come later.
   `%LOCALAPPDATA%\LinkRouter\history.jsonl`. It never leaves your PC: the app
   makes no network requests and has no telemetry.
 - **Setup screen** to register LinkRouter as a browser and jump to Windows
-  Settings to make it the default.
+  Settings to make it the default, plus a **How to use** page.
 
 ![The setup screen](docs/setup.png)
 
-## Try it on Windows
+## Install on Windows
 
 1. Download `linkrouter.exe` from the latest
    [CI run](https://github.com/MohamedBnRadwan/link-router/actions) (artifact
-   `linkrouter-windows-x64`), or build it yourself (below). Put it somewhere
-   permanent, such as `%LOCALAPPDATA%\Programs\LinkRouter\`.
-2. Run it. On the setup screen, click **Register**, then **Open Settings**
-   and choose LinkRouter as the default for HTTP and HTTPS.
-3. Click a link in any app.
-
-To undo, click **Unregister** on the setup screen (or run
-`linkrouter.exe --unregister`) and pick another default browser in Settings.
+   `linkrouter-windows-x64`), or build it yourself (below).
+2. Put it somewhere permanent, such as
+   `%LOCALAPPDATA%\Programs\LinkRouter\linkrouter.exe`. Windows remembers
+   this path, so if you move the file later, register again.
+3. Run it. The setup screen opens.
+4. Click **Register**.
+5. Click **Open Settings**. On LinkRouter's page in *Settings > Apps >
+   Default apps*, set LinkRouter as the default for **HTTP** and **HTTPS**.
+   The setup screen shows a check mark on both steps when it's done.
 
 WebView2 is required. It ships with Windows 11 and current Windows 10.
+
+## How to use
+
+Click a link in any app, such as Teams, Slack, Outlook or a PDF reader.
+Instead of opening a browser straight away, Windows hands the link to
+LinkRouter and the picker appears. It shows the link's site, the full link,
+and the app that opened it.
+
+| To... | Do this |
+| --- | --- |
+| Open the link in a browser | Click the browser, or press its number `1`–`9` |
+| Open it in a specific profile | Pick the row for that profile, such as *Google Chrome (Work)* |
+| Copy the link without opening it | Click **Copy** |
+| Decide not to open it | Click **Don't open** |
+| Drop a link you clicked but no longer need | Click **Changed my mind** |
+| Report a link an app opened on its own | Click **I didn't click this** |
+| Just close the picker | Press `Esc` or the window's close button |
+
+Each choice is saved to your local history with the app that opened the
+link. The *I didn't click this* entries will feed the upcoming insights
+screen, so you can spot and block apps that open links by themselves.
+
+The setup screen also has a **How to use** page with the same guide inside
+the app.
+
+![How to use page](docs/help.png)
+
+### Your privacy
+
+The history lives only in `%LOCALAPPDATA%\LinkRouter\history.jsonl`, with
+one line per link. LinkRouter makes no network requests and has no
+telemetry, and its window can't load anything from the internet. Delete the
+file at any time to clear your history.
+
+### Uninstall
+
+Click **Unregister** on the setup screen (or run
+`linkrouter.exe --unregister`), choose another default browser in Windows
+Settings, then delete `linkrouter.exe` and, if you like, the
+`%LOCALAPPDATA%\LinkRouter` folder.
+
+### Command line
+
+| Command | What it does |
+| --- | --- |
+| `linkrouter.exe` | Opens the setup screen |
+| `linkrouter.exe <url>` | Opens the picker for that link (this is what Windows runs) |
+| `linkrouter.exe --register` | Registers LinkRouter as a browser for the current user |
+| `linkrouter.exe --unregister` | Removes that registration |
 
 ## Build
 

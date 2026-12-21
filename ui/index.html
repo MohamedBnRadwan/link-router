@@ -67,8 +67,63 @@
       </section>
       <p class="privacy" data-slot="privacy"></p>
       <footer class="setup-foot">
+        <button type="button" class="ghost small" data-action="help">How to use</button>
+        <span class="spacer"></span>
         <button type="button" class="ghost small" data-action="unregister">Unregister</button>
         <button type="button" class="ghost small" data-action="close">Close</button>
+      </footer>
+    </template>
+
+    <template id="help-view">
+      <header class="head brand">
+        <img src="icon.png" alt="" width="40" height="40" />
+        <div>
+          <h1>How to use LinkRouter</h1>
+          <p class="source">LinkRouter sits between your apps and your browsers.</p>
+        </div>
+      </header>
+      <div class="help">
+        <section>
+          <h2>Set it up once</h2>
+          <ol>
+            <li>On the setup screen, click <strong>Register</strong>.</li>
+            <li>Click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
+            <li>Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
+          </ol>
+        </section>
+        <section>
+          <h2>Open a link</h2>
+          <p>Click a link in any app, such as Teams, Slack, Outlook or a PDF. Instead of a browser, the LinkRouter picker appears, showing the link and which app opened it.</p>
+          <ul>
+            <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
+            <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>
+            <li><strong>Copy</strong> puts the link on your clipboard without opening it.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Don’t want to open it?</h2>
+          <ul>
+            <li><strong>Don’t open</strong>: you saw the link and decided against it.</li>
+            <li><strong>Changed my mind</strong>: you clicked it, but no longer need it.</li>
+            <li><strong>I didn’t click this</strong>: an app opened the link on its own. LinkRouter remembers which app did it, so later versions can warn you about or block that app.</li>
+            <li><kbd>Esc</kbd> or the window’s close button simply closes the picker.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Your privacy</h2>
+          <p>LinkRouter keeps a history of links and your choices in a file on this PC only. It makes no network requests and has no telemetry. Delete the file any time to clear your history.</p>
+        </section>
+        <section>
+          <h2>Undo</h2>
+          <p>Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+        </section>
+        <section>
+          <h2>Coming next</h2>
+          <p>Rules such as “links from Teams open in Edge (Work)”, a “remember this” option in the picker, and private insights from your history.</p>
+        </section>
+      </div>
+      <footer class="setup-foot">
+        <button type="button" data-action="back">Back</button>
       </footer>
     </template>
 
