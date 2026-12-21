@@ -1,6 +1,6 @@
 LinkRouter: Terms of Use and Privacy
 
-Version 3, December 2026
+Version 4, December 2026
 
 1. What LinkRouter does
 
@@ -12,9 +12,9 @@ you a list of your browsers and opens the link in the one you pick.
 
 LinkRouter keeps a history on this PC. For each link it saves the address,
 the time, the app the link seems to come from, and what you chose. It also
-reads the names and account emails of your browser profiles so it can list
-them. It does not save those emails anywhere except as part of the browser
-name in the history.
+reads the names, account emails and pictures of your browser profiles so it can
+list them. It does not save the pictures anywhere, and it saves the emails only
+as part of the browser name in the history.
 
 LinkRouter does not send your history, your links or anything else to its
 developer or to anyone else. It has no accounts, ads or tracking. When you pick
@@ -29,8 +29,8 @@ button, because the Store updates it.
 Microsoft Edge WebView2, a part of Windows, draws LinkRouter's windows. The
 Microsoft privacy statement covers WebView2.
 
-If you ask LinkRouter to always open a site in one browser, or to block a site
-or an app, it saves that choice on this PC too. You can change or remove it
+If you ask LinkRouter to always open a site, page or link in one browser, or to
+block a site or an app, it saves that choice on this PC too. You can change or remove it
 under "Rules and sites" on the setup screen.
 
 You can delete the history file at any time. The setup screen shows where it

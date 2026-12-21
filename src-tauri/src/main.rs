@@ -9,11 +9,13 @@
 //! Start menu), it shows the setup screen instead. Started with
 //! `--background` (when Windows starts), it only shows a tray icon.
 
+use std::collections::HashMap;
 use std::process::{Command, ExitCode};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use linkrouter_core::icon::png_file_data_url;
 use linkrouter_core::link::find_link_arg;
-use linkrouter_core::rules::site_of;
+use linkrouter_core::rules::{site_of, RuleScope};
 use linkrouter_core::safety::{self, Level};
 use linkrouter_core::{
     paths, update, BrowserTarget, CancelReason, Decision, HistoryEntry, HistoryStore, Link,
@@ -77,11 +79,11 @@ impl AppState {
         if check.site.is_empty() || check.level == Level::Danger {
             return false;
         }
-        // The browser or profile may be gone; then the picker shows again.
+        // A browser or profile may be gone; then a wider rule counts, or the
+        // picker shows again.
         let Some(browser) = rules
-            .sites
-            .get(&check.site)
-            .and_then(|id| self.browsers.iter().find(|b| b.id == *id))
+            .browsers_for(link, &check.site)
+            .find_map(|id| self.browsers.iter().find(|b| b.id == *id))
         else {
             return false;
         };
@@ -157,9 +159,36 @@ struct Context {
     can_block_app: bool,
     error: Option<String>,
     raw: Option<String>,
-    browsers: Vec<BrowserTarget>,
+    browsers: Vec<BrowserEntry>,
     status: Status,
     history_path: Option<String>,
+}
+
+/// A browser with the pictures that make it easy to recognize, as PNG data
+/// URLs. Both are read from files on this PC.
+#[derive(Serialize)]
+struct BrowserEntry {
+    #[serde(flatten)]
+    browser: BrowserTarget,
+    icon: Option<String>,
+    /// The account picture of the profile.
+    picture: Option<String>,
+}
+
+fn browser_entries(browsers: &[BrowserTarget]) -> Vec<BrowserEntry> {
+    // Profiles of one browser share its icon.
+    let mut icons: HashMap<&str, Option<String>> = HashMap::new();
+    browsers
+        .iter()
+        .map(|b| BrowserEntry {
+            browser: b.clone(),
+            icon: icons
+                .entry(&b.exe)
+                .or_insert_with(|| linkrouter_platform::app_icon_data_url(&b.exe))
+                .clone(),
+            picture: b.picture.as_deref().and_then(png_file_data_url),
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -199,7 +228,7 @@ fn get_context(window: WebviewWindow, state: State<'_, AppState>) -> Context {
         source_icon,
         error,
         raw,
-        browsers: state.browsers.clone(),
+        browsers: browser_entries(&state.browsers),
         status: status(),
         history_path: state
             .history
@@ -265,17 +294,29 @@ async fn open_rules(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Always opens a site in this browser.
+/// Always opens a site, page or link in this browser.
 #[tauri::command]
-fn remember_site(
+fn remember_rule(
     state: State<'_, AppState>,
-    site: String,
+    scope: RuleScope,
+    key: String,
     browser_id: String,
 ) -> Result<SavedRules, String> {
     if !state.browsers.iter().any(|b| b.id == browser_id) {
         return Err(format!("unknown browser: {browser_id}"));
     }
-    change_rules(&state, |rules| rules.remember(&site, &browser_id))
+    change_rules(&state, |rules| rules.remember(scope, &key, &browser_id))
+}
+
+/// Makes a rule for a link cover its page or site, or a page's rule its site.
+#[tauri::command]
+fn widen_rule(
+    state: State<'_, AppState>,
+    scope: RuleScope,
+    key: String,
+    to: RuleScope,
+) -> Result<SavedRules, String> {
+    change_rules(&state, |rules| rules.widen(scope, &key, to))
 }
 
 /// Blocks the site of an address, which may be typed by the person.
@@ -286,8 +327,12 @@ fn block_site(state: State<'_, AppState>, address: String) -> Result<SavedRules,
 }
 
 #[tauri::command]
-fn forget_site(state: State<'_, AppState>, site: String) -> Result<SavedRules, String> {
-    change_rules(&state, |rules| rules.forget_site(&site))
+fn forget_rule(
+    state: State<'_, AppState>,
+    scope: RuleScope,
+    key: String,
+) -> Result<SavedRules, String> {
+    change_rules(&state, |rules| rules.forget(scope, &key))
 }
 
 /// Blocks the app that opened the current link.
@@ -331,7 +376,7 @@ fn open_in(
     app: AppHandle,
     state: State<'_, AppState>,
     browser_id: String,
-    remember: bool,
+    remember: Option<RuleScope>,
 ) -> Result<(), String> {
     let Mode::Pick { link, .. } = &state.mode else {
         return Err("there is no link to open".into());
@@ -341,13 +386,11 @@ fn open_in(
         .iter()
         .find(|b| b.id == browser_id)
         .ok_or_else(|| format!("unknown browser: {browser_id}"))?;
-    if let (true, Some(rules)) = (remember, &state.rules) {
-        let site = safety::check(link).site;
-        if !site.is_empty() {
-            rules
-                .remember(&site, &browser.id)
-                .map_err(|e| format!("could not remember your choice: {e}"))?;
-        }
+    let rule = remember.and_then(|scope| Some((scope, scope.key(link)?)));
+    if let (Some((scope, key)), Some(rules)) = (rule, &state.rules) {
+        rules
+            .remember(scope, &key, &browser.id)
+            .map_err(|e| format!("could not remember your choice: {e}"))?;
     }
     linkrouter_platform::launch(&browser.exe, &browser.launch_args(link))
         .map_err(|e| format!("could not start {}: {e}", browser.name))?;
@@ -399,7 +442,10 @@ fn open_default_apps() -> Result<(), String> {
 #[derive(Serialize)]
 struct UpdateCheck {
     latest: String,
+    /// The latest release is newer than this version.
     newer: bool,
+    /// This version is newer than the latest release.
+    ahead: bool,
 }
 
 /// Asks GitHub for the newest version. Runs only when the person presses the
@@ -412,6 +458,7 @@ fn check_for_updates() -> Result<UpdateCheck, String> {
     let latest = update::release_version(&answer).ok_or("the answer had no version in it")?;
     Ok(UpdateCheck {
         newer: update::is_newer(&latest, VERSION),
+        ahead: update::is_newer(VERSION, &latest),
         latest,
     })
 }
@@ -533,9 +580,10 @@ fn main() -> ExitCode {
             open_in,
             get_rules,
             open_rules,
-            remember_site,
+            remember_rule,
+            widen_rule,
             block_site,
-            forget_site,
+            forget_rule,
             block_app,
             unblock_app,
             cancel,

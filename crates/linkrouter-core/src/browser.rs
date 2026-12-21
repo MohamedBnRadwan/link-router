@@ -1,5 +1,7 @@
 //! Browsers and browser profiles that a link can be sent to.
 
+use std::path::PathBuf;
+
 use serde::Serialize;
 
 use crate::link::Link;
@@ -34,6 +36,9 @@ pub struct BrowserTarget {
     pub exe: String,
     /// Arguments placed before the link, such as `--profile-directory=Default`.
     pub args: Vec<String>,
+    /// The profile's account picture, a PNG file, if the browser saved one.
+    #[serde(skip)]
+    pub picture: Option<PathBuf>,
 }
 
 impl BrowserTarget {
@@ -53,6 +58,7 @@ impl BrowserTarget {
             family,
             exe: exe.into(),
             args: Vec::new(),
+            picture: None,
         }
     }
 
@@ -75,6 +81,7 @@ impl BrowserTarget {
             family: self.family,
             exe: self.exe.clone(),
             args,
+            picture: None,
         }
     }
 

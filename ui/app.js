@@ -53,6 +53,28 @@ function badgeColor(name) {
   return `hsl(${h} 55% 45%)`;
 }
 
+// A browser's own icon, or a letter when Windows gives us none. A profile adds
+// its account picture, or its first letter, in the corner.
+function browserIcon(b) {
+  const browser = b.browser_name || b.name;
+  const picture = (className, src, name) => {
+    if (src) {
+      const img = element("img", className);
+      img.src = src;
+      img.alt = "";
+      return img;
+    }
+    const letter = element("span", `${className} letter`, [...name][0].toUpperCase());
+    letter.style.background = badgeColor(name);
+    return letter;
+  };
+  const icon = element("span", "badge");
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(picture("badge-app", b.icon, browser));
+  if (b.profile_name) icon.append(picture("badge-profile", b.picture, b.profile_name));
+  return icon;
+}
+
 function renderPick(ctx) {
   const v = view("pick-view");
   renderLink(v, ctx.link);
@@ -60,7 +82,9 @@ function renderPick(ctx) {
 
   const { site, level } = ctx.link.check;
   const dangerous = level === "danger";
-  v.slot("remember-site").textContent = site;
+  v.slot("scope-site").textContent = `Every link on ${site}`;
+  // Choosing what to remember means wanting it remembered.
+  v.slot("scope").addEventListener("change", () => (v.slot("remember").checked = true));
   // A link that looks dangerous is never opened without asking.
   v.slot("remember-row").hidden = dangerous || !site || ctx.browsers.length === 0;
   if (dangerous) {
@@ -74,11 +98,6 @@ function renderPick(ctx) {
     btn.type = "button";
     btn.className = "browser";
     btn.dataset.id = b.id;
-
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    badge.textContent = (b.browser_name || b.name).charAt(0).toUpperCase();
-    badge.style.background = badgeColor(b.browser_name || b.name);
 
     const text = document.createElement("span");
     text.className = "browser-text";
@@ -96,7 +115,7 @@ function renderPick(ctx) {
     const key = document.createElement("kbd");
     key.textContent = i < 9 && !dangerous ? String(i + 1) : "";
 
-    btn.append(badge, text, key);
+    btn.append(browserIcon(b), text, key);
     btn.addEventListener("click", () => openIn(b.id));
     li.append(btn);
     list.append(li);
@@ -267,7 +286,8 @@ async function openIn(browserId) {
   if (opening) return;
   opening = true;
   try {
-    const remember = root.querySelector('[data-slot="remember"]').checked;
+    const always = root.querySelector('[data-slot="remember"]').checked;
+    const remember = always ? root.querySelector('[data-slot="scope"]').value : null;
     await call("open_in", { browserId, remember });
   } catch {
     opening = false;
@@ -339,29 +359,53 @@ async function renderRules(ctx) {
     return button;
   };
 
-  // A site with a list of what to do with it: a browser, or "Never open".
-  const siteRow = (site, browserId) => {
-    const li = element("li", "");
+  // A list that saves its choice, and goes back if that fails.
+  const picker = (label, id, options, value, save) => {
     const select = element("select", "");
-    select.setAttribute("aria-label", `What to do with ${site}`);
-    for (const b of ctx.browsers) select.append(new Option(`Open in ${b.name}`, b.id));
-    if (browserId && !ctx.browsers.some((b) => b.id === browserId)) {
-      // The browser or profile is gone, so the picker shows for this site.
-      select.prepend(new Option("Ask, because the browser is gone", browserId));
-    }
-    select.append(new Option("Never open (blocked)", ""));
-    select.value = browserId;
+    select.setAttribute("aria-label", label);
+    select.append(...options);
+    select.value = value;
+    select.dataset.id = id;
     select.addEventListener("change", async () => {
       try {
-        if (select.value) await change("remember_site", { site, browserId: select.value });
-        else await change("block_site", { address: site });
-        root.querySelector(`[data-site="${CSS.escape(site)}"]`)?.focus();
+        await save(select.value);
+        root.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus();
       } catch {
-        select.value = browserId;
+        select.value = value;
       }
     });
-    select.dataset.site = site;
-    li.append(element("span", "rule-name", site), select, removeButton(site, "forget_site", { site }));
+    return select;
+  };
+
+  // A site, page or link: how much the rule covers, and the browser to open it
+  // in. A site can also be blocked. A rule can only be made to cover more,
+  // because the rest of the link isn't saved.
+  const scopeNames = { site: "Whole site", page: "Whole page", link: "Exact link" };
+  const scopes = Object.keys(scopeNames);
+  const ruleRow = (scope, key, browserId) => {
+    const li = element("li", "");
+    const browsers = ctx.browsers.map((b) => new Option(`Open in ${b.name}`, b.id));
+    if (browserId && !ctx.browsers.some((b) => b.id === browserId)) {
+      // The browser or profile is gone, so the picker shows for these links.
+      browsers.unshift(new Option("Ask, because the browser is gone", browserId));
+    }
+    if (scope === "site") browsers.push(new Option("Never open (blocked)", ""));
+
+    const wider = scopes.slice(0, scopes.indexOf(scope) + 1);
+    const covers = scope === "site"
+      ? element("span", "rule-scope", scopeNames.site)
+      : picker(`What the rule for ${key} covers`, `scope ${key}`, wider.map((s) => new Option(scopeNames[s], s)), scope,
+        (to) => change("widen_rule", { scope, key, to }));
+    covers.classList.add("rule-scope");
+    li.append(
+      element("span", "rule-name", key),
+      ...(browserId ? [covers] : []),
+      picker(`What to do with ${key}`, `${scope} ${key}`, browsers, browserId, (id) =>
+        id
+          ? change("remember_rule", { scope, key, browserId: id })
+          : change("block_site", { address: key })),
+      removeButton(key, "forget_rule", { scope, key }),
+    );
     return li;
   };
   const appRow = ([exeName, name]) => {
@@ -383,13 +427,14 @@ async function renderRules(ctx) {
   };
 
   const show = ({ rules, blocked_links: links }) => {
-    const sites = Object.entries(rules.sites);
+    const always = [["site", rules.sites], ["page", rules.pages], ["link", rules.links]]
+      .flatMap(([scope, chosen]) => Object.entries(chosen).map(([key, id]) => ruleRow(scope, key, id)));
     const apps = Object.entries(rules.blocked_apps);
-    v.slot("sites").replaceChildren(...sites.map(([site, id]) => siteRow(site, id)));
-    v.slot("blocked-sites").replaceChildren(...rules.blocked_sites.map((site) => siteRow(site, "")));
+    v.slot("always").replaceChildren(...always);
+    v.slot("blocked-sites").replaceChildren(...rules.blocked_sites.map((site) => ruleRow("site", site, "")));
     v.slot("blocked-apps").replaceChildren(...apps.map(appRow));
     v.slot("blocked-links").replaceChildren(...links.map(linkRow));
-    v.slot("no-sites").hidden = sites.length > 0;
+    v.slot("no-always").hidden = always.length > 0;
     v.slot("no-apps").hidden = apps.length > 0;
     v.slot("no-links").hidden = links.length > 0;
   };
@@ -402,32 +447,39 @@ async function renderRules(ctx) {
   show(await call("get_rules"));
 }
 
-// Asks for the newest version only when the button is pressed.
+// Asks for the newest version only when the button is pressed, and always says
+// what came out of it.
 function renderUpdate(v, ctx) {
   const text = v.slot("update-text");
+  const say = (level, message) => {
+    text.className = level;
+    text.textContent = message;
+    // A longer message may need a taller window.
+    if (root.scrollHeight > root.clientHeight) reveal();
+  };
   const button = v.action("check-updates");
   const download = v.action("download");
-  text.textContent = `Version ${ctx.version}`;
+  v.slot("version").textContent = `Version ${ctx.version}`;
   if (ctx.status.packaged) {
-    text.textContent += ". The Microsoft Store keeps it up to date.";
+    text.textContent = "The Microsoft Store keeps it up to date.";
     button.hidden = true;
     return;
   }
   button.addEventListener("click", async () => {
     button.disabled = true;
-    text.textContent = "Checking…";
+    say("", "Checking…");
     try {
-      const { latest, newer } = await invoke("check_for_updates");
-      text.textContent = newer
-        ? `Version ${latest} is out. You have ${ctx.version}.`
-        : `You have the latest version, ${ctx.version}.`;
+      const { latest, newer, ahead } = await invoke("check_for_updates");
+      if (newer) say("new", `Version ${latest} is available.`);
+      else if (ahead) say("ok", `Newer than the latest release on GitHub, ${latest}.`);
+      else say("ok", "You’re up to date. This is the latest release.");
       button.hidden = newer;
       download.hidden = !newer;
     } catch (err) {
-      text.textContent = "Couldn’t check. Make sure you’re online, then try again.";
-      text.title = String(err);
+      say("failed", `Couldn’t check for updates: ${err}. Make sure you’re online, then try again.`);
     } finally {
       button.disabled = false;
+      button.textContent = "Check again";
     }
   });
   download.addEventListener("click", () => call("open_download_page"));
@@ -447,7 +499,7 @@ function renderSetup(ctx) {
   }
   for (const b of ctx.browsers) {
     const li = document.createElement("li");
-    li.textContent = b.name;
+    li.append(browserIcon(b), element("span", "", b.name));
     found.append(li);
   }
   v.slot("privacy").textContent = ctx.history_path

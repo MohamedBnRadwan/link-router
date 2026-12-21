@@ -1,6 +1,11 @@
 //! Turning raw icon pixels into an image the picker can show.
 
+use std::path::Path;
+
 use base64::Engine;
+
+/// Far more than a profile picture needs.
+const MAX_PNG_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Encodes straight (non-premultiplied) RGBA pixels as a PNG `data:` URL.
 ///
@@ -17,10 +22,23 @@ pub fn rgba_to_png_data_url(rgba: &[u8], width: u32, height: u32) -> Option<Stri
         let mut writer = encoder.write_header().ok()?;
         writer.write_image_data(rgba).ok()?;
     }
-    Some(format!(
-        "data:image/png;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    ))
+    png_data_url(&bytes)
+}
+
+/// Reads a PNG file as a `data:` URL. Returns `None` if it isn't a PNG.
+pub fn png_file_data_url(path: &Path) -> Option<String> {
+    if std::fs::metadata(path).ok()?.len() > MAX_PNG_BYTES {
+        return None;
+    }
+    png_data_url(&std::fs::read(path).ok()?)
+}
+
+fn png_data_url(png: &[u8]) -> Option<String> {
+    if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return None;
+    }
+    let encoded = base64::engine::general_purpose::STANDARD.encode(png);
+    Some(format!("data:image/png;base64,{encoded}"))
 }
 
 /// Converts the BGRA rows a Windows bitmap gives (bottom-up when
@@ -57,6 +75,20 @@ mod tests {
         let url = rgba_to_png_data_url(&[255, 0, 0, 255], 1, 1).unwrap();
         assert!(url.starts_with("data:image/png;base64,iVBOR"));
         assert!(rgba_to_png_data_url(&[0, 0, 0], 1, 1).is_none());
+    }
+
+    #[test]
+    fn reads_only_png_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("picture.png");
+        assert_eq!(png_file_data_url(&path), None);
+        std::fs::write(&path, "not a picture").unwrap();
+        assert_eq!(png_file_data_url(&path), None);
+        std::fs::write(&path, b"\x89PNG\r\n\x1a\n").unwrap();
+        assert_eq!(
+            png_file_data_url(&path).as_deref(),
+            Some("data:image/png;base64,iVBORw0KGgo=")
+        );
     }
 
     #[test]

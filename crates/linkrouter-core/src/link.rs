@@ -91,6 +91,18 @@ impl Link {
     pub fn domain(&self) -> &str {
         self.host.strip_prefix("www.").unwrap_or(&self.host)
     }
+
+    /// The host and path without parameters, such as `github.com/login`. It is
+    /// the same with or without `www.` and a `/` at the end.
+    pub fn page(&self) -> String {
+        let Ok(url) = Url::parse(&self.url) else {
+            return self.domain().to_string();
+        };
+        let port = url.port().map(|p| format!(":{p}")).unwrap_or_default();
+        let path = url.path().trim_end_matches('/');
+        let path = if path.is_empty() { "/" } else { path };
+        format!("{}{port}{path}", self.domain())
+    }
 }
 
 /// Whether `path` is a full Windows path, such as `C:\page.html`, of an HTML
@@ -159,6 +171,18 @@ mod tests {
     fn domain_drops_www() {
         let link = Link::parse("https://www.example.com/").unwrap();
         assert_eq!(link.domain(), "example.com");
+    }
+
+    #[test]
+    fn page_leaves_out_what_changes_between_visits() {
+        for (url, page) in [
+            ("https://www.a.com/login/?next=%2F#top", "a.com/login"),
+            ("http://a.com/login", "a.com/login"),
+            ("https://user:secret@a.com:8443/x?y", "a.com:8443/x"),
+            ("https://a.com?q=1", "a.com/"),
+        ] {
+            assert_eq!(Link::parse(url).unwrap().page(), page, "{url}");
+        }
     }
 
     #[test]

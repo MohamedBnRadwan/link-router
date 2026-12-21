@@ -37,10 +37,17 @@
       <p class="empty" data-slot="empty" hidden>
         No browsers were found. Install a browser, then open the link again.
       </p>
-      <label class="remember" data-slot="remember-row">
-        <input type="checkbox" class="switch" data-slot="remember" />
-        <span>Always open <strong data-slot="remember-site"></strong> in the browser I pick</span>
-      </label>
+      <div class="remember" data-slot="remember-row">
+        <label>
+          <input type="checkbox" class="switch" data-slot="remember" />
+          <span>Always open in the browser I pick:</span>
+        </label>
+        <select data-slot="scope" aria-label="What to always open">
+          <option value="site" data-slot="scope-site"></option>
+          <option value="page">This page, with any parameters</option>
+          <option value="link">Only this exact link</option>
+        </select>
+      </div>
       <footer class="decline">
         <p class="hint" data-slot="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to cancel.</p>
         <button type="button" class="text-link" data-action="report" title="Use this when an app opened the link by itself. You can then block the app or the site.">I didn’t click this</button>
@@ -76,13 +83,13 @@
     <template id="rules-view">
       <header class="head">
         <h1>Rules and sites</h1>
-        <p class="source">Changes are saved right away. A site includes its subdomains.</p>
+        <p class="source">Changes are saved right away. A site includes its subdomains, and a page any parameters. A rule for a link or page wins over one for its site.</p>
       </header>
       <div class="help rules">
         <section>
-          <h2>Sites that open without asking</h2>
-          <ul class="rule-list" data-slot="sites"></ul>
-          <p class="muted" data-slot="no-sites">None yet. To add one, tick <strong>Always open</strong> when you pick a browser.</p>
+          <h2>Opens without asking</h2>
+          <ul class="rule-list" data-slot="always"></ul>
+          <p class="muted" data-slot="no-always">None yet. To add a site, page or link, tick <strong>Always open</strong> when you pick a browser.</p>
         </section>
         <section>
           <h2>Blocked sites</h2>
@@ -143,7 +150,7 @@
       <section class="step">
         <div class="step-text">
           <strong>Rules and sites</strong>
-          <span>Sites that always open in one browser, and what you blocked.</span>
+          <span>What always opens in one browser, and what you blocked.</span>
         </div>
         <button type="button" class="ghost" data-action="rules">Open</button>
       </section>
@@ -152,10 +159,13 @@
         <ul class="found" data-slot="found"></ul>
       </section>
       <p class="privacy" data-slot="privacy"></p>
-      <section class="update">
-        <span data-slot="update-text" role="status"></span>
-        <button type="button" class="ghost small" data-action="check-updates">Check for updates</button>
-        <button type="button" class="small" data-action="download" hidden>Open download page</button>
+      <section class="step update">
+        <div class="step-text">
+          <strong data-slot="version"></strong>
+          <span data-slot="update-text" role="status">Not checked for updates yet.</span>
+        </div>
+        <button type="button" class="ghost" data-action="check-updates">Check for updates</button>
+        <button type="button" data-action="download" hidden>Open download page</button>
       </section>
       <footer class="setup-foot">
         <button type="button" class="ghost small" data-action="help">How to use</button>
@@ -210,7 +220,7 @@
           <ul>
             <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
             <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>
-            <li>Tick <strong>Always open … in the browser I pick</strong> to skip the picker for that site from then on. To change or undo it, open LinkRouter and choose <strong>Rules and sites</strong>.</li>
+            <li>Tick <strong>Always open in the browser I pick</strong> to skip the picker from then on. Choose whether that covers the whole site, this page with any parameters, or only this exact link. To change or undo it, open LinkRouter and choose <strong>Rules and sites</strong>.</li>
             <li><strong>Copy</strong> puts the link on your clipboard without opening it.</li>
           </ul>
         </section>

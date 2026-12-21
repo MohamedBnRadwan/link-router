@@ -28,7 +28,7 @@ macOS and Linux come later.
     <td width="64"><img src="docs/icons/picker.svg" width="44" alt=""></td>
     <td width="50%"><b>Pick a browser</b><br>A small picker opens for every link. Click a browser or press <kbd>1</kbd> to <kbd>9</kbd>.</td>
     <td width="64"><img src="docs/icons/profiles.svg" width="44" alt=""></td>
-    <td width="50%"><b>Profiles too</b><br>Each Chrome, Edge, Brave, Vivaldi or Firefox profile gets its own row.</td>
+    <td width="50%"><b>Profiles too</b><br>Each Chrome, Edge, Brave, Vivaldi or Firefox profile gets its own row, with the browser's icon and your account picture.</td>
   </tr>
   <tr>
     <td width="64"><img src="docs/icons/readable.svg" width="44" alt=""></td>
@@ -38,7 +38,7 @@ macOS and Linux come later.
   </tr>
   <tr>
     <td width="64"><img src="docs/icons/remember.svg" width="44" alt=""></td>
-    <td width="50%"><b>Remembered sites</b><br>Tick a box, and a site always opens in the browser you chose. Change it any time.</td>
+    <td width="50%"><b>Remembered choices</b><br>Always open a whole site, one page or one exact link in the browser you chose. Change it any time.</td>
     <td width="64"><img src="docs/icons/source.svg" width="44" alt=""></td>
     <td width="50%"><b>Where it came from</b><br>Shows which app you clicked the link in, such as Slack or Teams.</td>
   </tr>
@@ -103,11 +103,11 @@ hands it to LinkRouter, and the picker appears.
 | --- | --- |
 | Open the link in a browser | Click the browser, or press its number `1`–`9` |
 | Open it in a specific profile | Pick the row for that profile, such as *Google Chrome (Work)* |
-| Skip the picker for a site from now on | Tick **Always open ... in the browser I pick**, then pick one |
+| Skip the picker from now on | Tick **Always open in the browser I pick**, choose the whole site, this page or this exact link, then pick a browser |
 | Copy the link without opening it | Click **Copy** |
 | Not open it | Click **Cancel** or press `Esc` |
 | Report a link an app opened on its own, and block the app or site | Click **I didn't click this** |
-| Change or remove a remembered or blocked site | Open LinkRouter, then **Rules and sites** |
+| Change or remove a remembered choice or a block | Open LinkRouter, then **Rules and sites** |
 
 The same guide is inside the app, under **How to use** on the setup screen.
 
@@ -132,19 +132,22 @@ service and the customer, because the page isn't the hosting company's own.
 ### Rules and sites
 
 <p align="center">
-  <img src="docs/rules.png" alt="The Rules and sites window, with remembered sites, blocked sites, blocked apps and recently blocked links" width="460">
+  <img src="docs/rules.png" alt="The Rules and sites window, with remembered choices, blocked sites, blocked apps and recently blocked links" width="460">
 </p>
 
 **Rules and sites** on the setup screen opens a window with:
 
-- **Remembered sites.** Choose another browser or profile, block the site, or
-  remove it. A link that looks dangerous still shows the picker.
+- **Remembered choices.** Each covers a whole site, one page with any parameters,
+  or one exact link. Choose another browser or profile, make a link or page
+  cover more, or remove it. If several fit, the one that covers the least wins.
+  A link that looks dangerous still shows the picker.
 - **Blocked sites and apps.** Their links close without showing the picker. Type
   a site to block it here. To block an app, click **I didn't click this** when it
   opens a link.
 - **Recently blocked links.** Look here if a link won't open.
 
-A site covers its subdomains.
+A site covers its subdomains. Blocking a site also removes the choices saved for
+its pages and links.
 
 ### The app a link came from
 
@@ -159,9 +162,11 @@ opens the setup screen.
 
 ### Updates
 
-Press **Check for updates** on the setup screen. If there is a newer version, a
-button opens the download page. LinkRouter never checks on its own. The Microsoft
-Store version has no button, because the Store updates it.
+Press **Check for updates** on the setup screen. LinkRouter says whether you're up
+to date, and a button opens the download page if there is a newer version. It
+looks only at the [releases page](https://github.com/MohamedBnRadwan/link-router/releases),
+not at CI builds, and never checks on its own. The Microsoft Store version has no
+button, because the Store updates it.
 
 ### Your privacy
 
@@ -214,7 +219,7 @@ cargo test --workspace
 To publish a release, set the new version in `Cargo.toml` and
 `src-tauri/tauri.conf.json`, run `cargo check` to update `Cargo.lock`, and push
 it. Then push a tag with the same version, for example
-`git tag v0.4.0 && git push origin v0.4.0`. The Release workflow checks that they
+`git tag v0.5.0 && git push origin v0.5.0`. The Release workflow checks that they
 match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 

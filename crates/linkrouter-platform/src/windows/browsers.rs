@@ -92,9 +92,18 @@ fn expand_profiles(browser: BrowserTarget) -> Vec<BrowserTarget> {
     if profiles.len() < 2 {
         return vec![browser];
     }
+    let user_data = chromium_user_data_subdir(&browser.exe)
+        .and_then(|sub| Some(dirs::data_local_dir()?.join(sub)));
     profiles
         .iter()
-        .map(|p| browser.with_profile(&p.key, &p.name))
+        .map(|p| {
+            let mut target = browser.with_profile(&p.key, &p.name);
+            target.picture = user_data
+                .as_ref()
+                .zip(p.picture.as_ref())
+                .map(|(dir, file)| dir.join(&p.key).join(file));
+            target
+        })
         .collect()
 }
 

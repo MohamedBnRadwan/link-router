@@ -9,7 +9,7 @@
 // Drawing is done by Microsoft Edge in the background, through its DevTools
 // protocol. Set BROWSER_EXE to use another Chromium browser.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -228,11 +228,34 @@ async function packageAssets() {
 
 // --- The app's real screens, with sample data ----------------------------
 
+// The browsers' own icons, read from the ones installed on this PC the same way
+// LinkRouter does. A browser that isn't installed gets a letter instead.
+const installed = {
+  "Google Chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "Microsoft Edge": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+};
+function exeIcon(exe) {
+  const { stdout } = spawnSync("powershell.exe", ["-NoProfile", "-Command", `
+    Add-Type -AssemblyName System.Drawing
+    Add-Type 'using System; using System.Runtime.InteropServices; public static class Shell {
+      [DllImport("shell32", CharSet = CharSet.Unicode)]
+      public static extern int SHDefExtractIconW(string file, int index, uint flags, out IntPtr icon, IntPtr small, uint size); }'
+    $icon = [IntPtr]::Zero
+    if ([Shell]::SHDefExtractIconW('${exe}', 0, 0, [ref]$icon, [IntPtr]::Zero, 64) -eq 0) {
+      $png = New-Object IO.MemoryStream
+      [Drawing.Icon]::FromHandle($icon).ToBitmap().Save($png, [Drawing.Imaging.ImageFormat]::Png)
+      [Convert]::ToBase64String($png.ToArray())
+    }`], { encoding: "utf8" });
+  return stdout?.trim() ? `data:image/png;base64,${stdout.trim()}` : null;
+}
+const browserIcons = Object.fromEntries(Object.entries(installed).map(([name, exe]) => [name, exeIcon(exe)]));
+
 const target = (browser_name, profile_name) => ({
   id: `${browser_name}:${profile_name ?? ""}`,
   name: profile_name ? `${browser_name} (${profile_name})` : browser_name,
   browser_name,
   profile_name,
+  icon: browserIcons[browser_name],
 });
 const sample = {
   link: {
@@ -244,11 +267,11 @@ const sample = {
   version: appVersion,
   source: { exe_name: "slack.exe", display_name: "Slack", exe_path: "C:\\Slack\\slack.exe" },
   browsers: [
-    target("Brave"),
     target("Google Chrome", "Personal"),
     target("Google Chrome", "Work"),
-    target("Microsoft Edge"),
-    target("Firefox"),
+    target("Google Chrome", "Side project"),
+    target("Microsoft Edge", "Personal"),
+    target("Microsoft Edge", "Work"),
   ],
 };
 // What safety::check returns for this link.
@@ -269,6 +292,8 @@ const fakeLink = {
 const savedRules = {
   rules: {
     sites: { "github.com": "Google Chrome:Work", "youtube.com": "Google Chrome:Personal" },
+    pages: { "docs.example.com/handbook": "Microsoft Edge:Work" },
+    links: {},
     blocked_sites: ["example.net"],
     blocked_apps: { "updater.exe": "Example Updater" },
   },
@@ -284,6 +309,9 @@ const exeStatus = { supported: true, registered: true, is_default: false, packag
 const storePath = "C:\\Users\\you\\AppData\\Local\\Packages\\LinkRouter\\LocalState\\history.jsonl";
 const exePath = "C:\\Users\\you\\AppData\\Local\\LinkRouter\\history.jsonl";
 
+/** Same widths as show_window. */
+const windowWidth = (mode) => (mode === "rules" ? 540 : 440);
+
 /** Loads ui/index.html with fake app data and captures the window content. */
 async function appScreen({ dark = false, help = false, scale = 1, status, ...data }) {
   const context = { ...sample, status, ...data };
@@ -298,7 +326,7 @@ async function appScreen({ dark = false, help = false, scale = 1, status, ...dat
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }],
   });
-  const width = data.mode === "rules" ? 540 : 440; // Same as show_window.
+  const width = windowWidth(data.mode);
   await setSize(width, 520, scale);
   const loaded = event("Page.loadEventFired");
   await send("Page.navigate", { url: pathToFileURL(join(repo, "ui/index.html")).href });
@@ -408,6 +436,7 @@ const banner = () =>
 /** A 1920x1080 listing screenshot: a heading next to the real app window. */
 async function screenshot(name, heading, text, screen) {
   const { png, height } = await appScreen({ status: storeStatus, history_path: storePath, scale: 2, ...screen });
+  const width = windowWidth(screen.mode);
   const zoom = Math.min(1.5, 960 / (height + 32));
   const colors = screen.dark ? "background:#202026;color:#ececf1" : "background:#fff;color:#17171c";
   const body = field(`
@@ -415,20 +444,22 @@ async function screenshot(name, heading, text, screen) {
       <h1 style="font-size:84px;line-height:1.08;letter-spacing:-.02em;font-weight:700;text-wrap:balance">${heading}</h1>
       <p style="font-size:34px;line-height:1.45;margin-top:32px;color:#dfe7ff;text-wrap:pretty">${text}</p>
     </div>
-    <div style="position:absolute;right:170px;top:50%;width:440px;transform:translateY(-50%) scale(${zoom});transform-origin:right center;
+    <div style="position:absolute;right:170px;top:50%;width:${width}px;transform:translateY(-50%) scale(${zoom});transform-origin:right center;
       border-radius:8px;overflow:hidden;box-shadow:0 18px 50px #0b1a5a80;${colors}">
       <div style="height:32px;display:flex;align-items:center;gap:8px;padding:0 14px 0 10px;font:12px 'Segoe UI'">
         ${icon(16)}<span style="flex:1">LinkRouter</span>
         <svg width="10" height="10" stroke="currentColor"><path d="M0 0L10 10M10 0L0 10"/></svg>
       </div>
-      <img src="data:image/png;base64,${png.toString("base64")}" width="440" height="${height}" style="display:block">
+      <img src="data:image/png;base64,${png.toString("base64")}" width="${width}" height="${height}" style="display:block">
     </div>`);
   await save(`msix/store/screenshots/${name}.png`, await draw(1920, 1080, body));
 }
 
 async function storeListing() {
   await save("docs/banner.png", await draw(1280, 400, banner(), 2));
-  await save("msix/store/app-tile-300x300.png", await iconOn(300, 300, 300));
+  for (const size of [300, 150, 71]) {
+    await save(`msix/store/app-tile-${size}x${size}.png`, await iconOn(size, size, size));
+  }
   await save("msix/store/hero-1920x1080.png", await draw(1920, 1080, hero()));
   await save("msix/store/hero-3840x2160.png", await draw(1920, 1080, hero(), 2));
   await save("msix/store/poster-720x1080.png", await draw(720, 1080, poster()));
@@ -448,6 +479,8 @@ async function storeListing() {
     "Your link history stays on this PC. LinkRouter sends nothing to the internet.", { mode: "setup" });
   await screenshot("5-help", "A short guide is built in",
     "Open a link, copy it, or block the app that opened it.", { mode: "setup", help: true });
+  await screenshot("6-rules", "Change or remove any rule",
+    "See the sites that always open in one browser, and the apps and sites you blocked.", { mode: "rules" });
 }
 
 try {

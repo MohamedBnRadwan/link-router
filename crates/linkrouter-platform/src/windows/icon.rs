@@ -1,5 +1,5 @@
-//! Reads an app's icon from its executable, for the picker's "Opened from"
-//! line.
+//! Reads an app's icon from its executable, for the app that opened a link and
+//! for each browser.
 
 use std::ffi::c_void;
 use std::mem::{size_of, zeroed};
@@ -9,10 +9,14 @@ use windows_sys::Win32::Graphics::Gdi::{
     CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HGDIOBJ,
 };
-use windows_sys::Win32::UI::Shell::ExtractIconExW;
+use windows_sys::Win32::UI::Shell::SHDefExtractIconW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
 
 use super::wide::to_wide;
+
+/// In pixels. Twice the size it is shown at, so it stays sharp when Windows
+/// scales the screen.
+const ICON_SIZE: u32 = 64;
 
 /// The executable's main icon as a PNG `data:` URL, or `None` if it has no
 /// icon we can read (for example some Store apps).
@@ -21,12 +25,22 @@ pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
     let mut large: HICON = std::ptr::null_mut();
     // SAFETY: `wide` is null-terminated; we ask for one large icon and
     // destroy it below.
-    let count = unsafe { ExtractIconExW(wide.as_ptr(), 0, &mut large, std::ptr::null_mut(), 1) };
-    if count == 0 || large.is_null() {
+    let result = unsafe {
+        SHDefExtractIconW(
+            wide.as_ptr(),
+            0,
+            0,
+            &mut large,
+            std::ptr::null_mut(),
+            ICON_SIZE,
+        )
+    };
+    // Zero is S_OK; S_FALSE means there is no icon.
+    if result != 0 || large.is_null() {
         return None;
     }
     let result = icon_to_data_url(large);
-    // SAFETY: `large` came from ExtractIconExW and is destroyed once.
+    // SAFETY: `large` came from SHDefExtractIconW and is destroyed once.
     unsafe { DestroyIcon(large) };
     result
 }

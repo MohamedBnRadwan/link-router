@@ -11,6 +11,8 @@ use serde_json::Value;
 pub struct Profile {
     pub key: String,
     pub name: String,
+    /// File name of the account picture inside the profile folder.
+    pub picture: Option<String>,
 }
 
 /// Reads profiles from a Chromium `Local State` file.
@@ -39,9 +41,15 @@ pub fn parse_chromium_local_state(json: &str) -> Vec<Profile> {
                 .filter(|n| !n.trim().is_empty())
                 .unwrap_or(key)
                 .to_string();
+            let picture = info
+                .get("gaia_picture_file_name")
+                .and_then(Value::as_str)
+                .filter(|file| !file.is_empty() && !file.contains(['/', '\\', ':']))
+                .map(str::to_string);
             Profile {
                 key: key.clone(),
                 name,
+                picture,
             }
         })
         .collect();
@@ -102,6 +110,7 @@ pub fn parse_firefox_profiles_ini(ini: &str) -> Vec<Profile> {
                 profiles.push(Profile {
                     key: name.to_string(),
                     name: name.to_string(),
+                    picture: None,
                 });
             }
         }
@@ -165,6 +174,24 @@ mod tests {
                 "Side",
             ]
         );
+    }
+
+    #[test]
+    fn chromium_profile_pictures() {
+        let json = r#"{
+            "profile": { "info_cache": {
+                "Default": { "gaia_picture_file_name": "Google Profile Picture.png" },
+                "Profile 1": { "gaia_picture_file_name": "" },
+                "Profile 2": { "gaia_picture_file_name": "../../secret.png" },
+                "Profile 3": {}
+            }}
+        }"#;
+        let pictures: Vec<_> = parse_chromium_local_state(json)
+            .into_iter()
+            .map(|p| p.picture)
+            .collect();
+        let first = Some("Google Profile Picture.png".to_string());
+        assert_eq!(pictures, vec![first, None, None, None]);
     }
 
     #[test]
