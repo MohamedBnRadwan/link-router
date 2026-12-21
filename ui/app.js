@@ -1,6 +1,7 @@
 // LinkRouter picker and setup screen.
-// The page talks only to LinkRouter itself through Tauri commands. It makes
-// no network requests, and the link history never leaves this computer.
+// The page talks only to LinkRouter itself through Tauri commands. It makes no
+// network requests: the update check, when asked for, is done by LinkRouter.
+// The link history never leaves this computer.
 
 "use strict";
 
@@ -293,9 +294,41 @@ function renderRules(v, ctx) {
   );
 }
 
+// Asks for the newest version only when the button is pressed.
+function renderUpdate(v, ctx) {
+  const text = v.slot("update-text");
+  const button = v.action("check-updates");
+  const download = v.action("download");
+  text.textContent = `Version ${ctx.version}`;
+  if (ctx.status.packaged) {
+    text.textContent += ". The Microsoft Store keeps it up to date.";
+    button.hidden = true;
+    return;
+  }
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    text.textContent = "Checking…";
+    try {
+      const { latest, newer } = await invoke("check_for_updates");
+      text.textContent = newer
+        ? `Version ${latest} is out. You have ${ctx.version}.`
+        : `You have the latest version, ${ctx.version}.`;
+      button.hidden = newer;
+      download.hidden = !newer;
+    } catch (err) {
+      text.textContent = "Couldn’t check. Make sure you’re online, then try again.";
+      text.title = String(err);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  download.addEventListener("click", () => call("open_download_page"));
+}
+
 function renderSetup(ctx) {
   const v = view("setup-view");
   renderRules(v, ctx);
+  renderUpdate(v, ctx);
   renderStatus(v, ctx.status);
 
   const found = v.slot("found");

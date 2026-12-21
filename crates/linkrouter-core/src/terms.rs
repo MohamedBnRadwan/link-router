@@ -5,7 +5,7 @@ use std::{fs, io};
 
 /// Version of the terms in `src-tauri/terms.txt`. Raise it when they change,
 /// so everyone is asked again.
-pub const TERMS_VERSION: u32 = 1;
+pub const TERMS_VERSION: u32 = 2;
 
 /// The file in the data folder that holds the last accepted version.
 #[derive(Debug, Clone)]
@@ -48,7 +48,7 @@ mod tests {
         store.accept().unwrap();
         assert!(store.accepted());
 
-        fs::write(data.join("accepted-terms"), "0").unwrap();
+        fs::write(data.join("accepted-terms"), "1").unwrap();
         assert!(!store.accepted());
         fs::write(data.join("accepted-terms"), "garbage").unwrap();
         assert!(!store.accepted());

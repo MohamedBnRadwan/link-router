@@ -1,96 +1,103 @@
-# LinkRouter
+<p align="center">
+  <img src="docs/banner.png" alt="LinkRouter: every link in the right browser" width="100%">
+</p>
 
-LinkRouter sends every link to the right browser. It sits in place of your
-default browser: when you click a link in any app, LinkRouter shows a small
-picker so you can choose which browser (and which profile) opens it, or
-decline the link if you didn't mean to open it.
+<p align="center">
+  <a href="https://github.com/MohamedBnRadwan/link-router/actions/workflows/ci.yml"><img src="https://github.com/MohamedBnRadwan/link-router/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+</p>
 
-It is built in Rust with [Tauri](https://tauri.app). Windows is supported
-first; macOS and Linux come later.
+<p align="center">
+  <a href="#install-on-windows">Install</a> ·
+  <a href="#how-to-use">How to use</a> ·
+  <a href="#your-privacy">Privacy</a> ·
+  <a href="#build">Build</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
-![The picker](docs/picker.png)
+LinkRouter takes the place of your default browser. When you click a link in any
+app, it shows a small picker so you can choose which browser and profile opens
+it, or decide not to open it.
 
-## What works today (step 1)
+It is built in Rust with [Tauri](https://tauri.app). Windows is supported first;
+macOS and Linux come later.
 
-- **Picker popup** for every link, with each installed browser and each of
-  its profiles (Chrome, Edge, Brave, Vivaldi, Firefox and others). Press
-  `1`–`9` to pick, `Esc` to close.
-- **Easy-to-read links**: the part that says who runs the site is in bold, and
-  the path and each parameter are shown in full.
-- **Fake link warnings**, such as *rnicrosoft.com* posing as Microsoft, checked
-  on your PC only.
-- **Remembered sites** that open in the browser you chose without asking.
-- **Decline a link** with a reason: *Don't open*, *Changed my mind*, or
-  *I didn't click this* (for apps that open links on their own).
-- **Shows which app you clicked the link in**, with the app's icon and name,
-  such as Microsoft Teams or Slack, or *Unknown app* if it can't tell.
-- **Local history** of every link and what you chose, kept in
-  `%LOCALAPPDATA%\LinkRouter\history.jsonl`. It never leaves your PC: the app
-  makes no network requests and has no telemetry.
-- **Setup screen** to register LinkRouter as a browser and jump to Windows
-  Settings to make it the default, plus a **How to use** page.
+## What it does
 
-![The setup screen](docs/setup.png)
+<table>
+  <tr>
+    <td width="64"><img src="docs/icons/picker.svg" width="44" alt=""></td>
+    <td width="50%"><b>Pick a browser</b><br>A small picker opens for every link. Click a browser or press <kbd>1</kbd> to <kbd>9</kbd>.</td>
+    <td width="64"><img src="docs/icons/profiles.svg" width="44" alt=""></td>
+    <td width="50%"><b>Profiles too</b><br>Each Chrome, Edge, Brave, Vivaldi or Firefox profile gets its own row.</td>
+  </tr>
+  <tr>
+    <td width="64"><img src="docs/icons/readable.svg" width="44" alt=""></td>
+    <td width="50%"><b>Easy-to-read links</b><br>Who runs the site is in bold. The path and each parameter are shown in full.</td>
+    <td width="64"><img src="docs/icons/warning.svg" width="44" alt=""></td>
+    <td width="50%"><b>Fake link warnings</b><br>Spots tricks such as <i>rnicrosoft.com</i> posing as Microsoft.</td>
+  </tr>
+  <tr>
+    <td width="64"><img src="docs/icons/remember.svg" width="44" alt=""></td>
+    <td width="50%"><b>Remembered sites</b><br>Tick a box, and a site always opens in the browser you chose.</td>
+    <td width="64"><img src="docs/icons/source.svg" width="44" alt=""></td>
+    <td width="50%"><b>Where it came from</b><br>Shows which app you clicked the link in, such as Slack or Teams.</td>
+  </tr>
+  <tr>
+    <td width="64"><img src="docs/icons/decline.svg" width="44" alt=""></td>
+    <td width="50%"><b>Say no</b><br>Close a link you didn’t mean to open, or one an app opened by itself.</td>
+    <td width="64"><img src="docs/icons/private.svg" width="44" alt=""></td>
+    <td width="50%"><b>Private</b><br>History stays on your PC. No telemetry.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/picker.png" alt="The picker, with a list of browsers for a github.com link" width="380">
+  <img src="docs/warning.png" alt="A warning that login.rnicrosoft.com only looks like Microsoft" width="380">
+</p>
 
 ## Install on Windows
 
-<<<<<<< Updated upstream
-1. Download the file for your PC from the
-   [latest release](https://github.com/MohamedBnRadwan/link-router/releases/latest):
+### With the installer
 
-   | Your Windows | Download |
-   | --- | --- |
-   | 64-bit Intel or AMD (most PCs) | [linkrouter-windows-x64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x64.exe) |
-   | ARM64 (Snapdragon / Copilot+ PCs, Surface Pro X) | [linkrouter-windows-arm64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-arm64.exe) |
-   | 32-bit (older PCs) | [linkrouter-windows-x86.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x86.exe) |
+1. Open the latest successful [CI run](https://github.com/MohamedBnRadwan/link-router/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
+   and download `linkrouter-setup-x64` under *Artifacts*. You need to be signed
+   in to GitHub. From version 0.3.0, the installer is also on the
+   [releases page](https://github.com/MohamedBnRadwan/link-router/releases/latest).
+2. Unzip it, run the installer and accept the terms. It installs LinkRouter for
+   your account only, adds it to the Start menu and registers it as a browser.
+3. Open **LinkRouter** from the Start menu and click **Open Settings**. Set
+   LinkRouter as the default for **HTTP** and **HTTPS**. The setup screen shows
+   a check mark on both steps when it's done.
 
-   Not sure? Open *Settings > System > About* and look at *System type*.
-   Each release also has a `SHA256SUMS.txt` file to check the download.
-   The app isn't code-signed yet, so Windows SmartScreen may warn you the
-   first time: click *More info*, then *Run anyway*.
-2. Put it somewhere permanent, such as
-   `%LOCALAPPDATA%\Programs\LinkRouter\` (renaming it to `linkrouter.exe` is
-   fine). Windows remembers
-   this path, so if you move the file later, register again.
-3. Run it. The setup screen opens.
-4. Click **Register**.
-5. Click **Open Settings**. On LinkRouter's page in *Settings > Apps >
-   Default apps*, set LinkRouter as the default for **HTTP** and **HTTPS**.
-   The setup screen shows a check mark on both steps when it's done.
-=======
-1. Download the installer from the latest
-   [CI run](https://github.com/MohamedBnRadwan/link-router/actions) (artifact
-   `linkrouter-setup-x64`), or build it yourself (below).
-2. Run it and accept the terms. It installs LinkRouter for your account only,
-   adds it to the Start menu and registers it as a browser. The installer isn't
-   signed yet, so Windows may show a SmartScreen warning.
-3. Open **LinkRouter** from the Start menu and click **Open Settings**. On
-   LinkRouter's page in *Settings > Apps > Default apps*, set it as the default
-   for **HTTP** and **HTTPS**. The setup screen shows a check mark on both steps
-   when it's done.
+The installer isn't signed yet, so Windows SmartScreen may warn you. Click *More
+info*, then *Run anyway*.
 
-You can also run `linkrouter.exe` on its own (artifact
-`linkrouter-windows-x64`): put it somewhere permanent, open it and click
-**Register**. Register again if you move the file.
+<p align="center">
+  <img src="docs/setup.png" alt="The setup screen" width="380">
+</p>
 
-LinkRouter doesn't need to run in the background, because Windows starts it for
-each link. **Start with Windows** on the setup screen adds a tray icon that
-opens the setup screen.
->>>>>>> Stashed changes
+### Without installing
 
-WebView2 is required. It ships with Windows 11 and current Windows 10.
+Each [release](https://github.com/MohamedBnRadwan/link-router/releases/latest) has a single `.exe` that runs
+without an installer:
+
+| Your Windows | Download |
+| --- | --- |
+| 64-bit Intel or AMD (most PCs) | [linkrouter-windows-x64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x64.exe) |
+| ARM64 (Snapdragon and Copilot+ PCs) | [linkrouter-windows-arm64.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-arm64.exe) |
+| 32-bit (older PCs) | [linkrouter-windows-x86.exe](https://github.com/MohamedBnRadwan/link-router/releases/latest/download/linkrouter-windows-x86.exe) |
+
+Not sure which one? Look at *System type* in *Settings > System > About*. Put the
+file somewhere permanent, open it, click **Register**, then **Open Settings**.
+Register again if you move the file. `SHA256SUMS.txt` is there to check the
+download.
+
+LinkRouter needs WebView2, which comes with Windows 11 and current Windows 10.
 
 ## How to use
 
-Click a link in any app, such as Teams, Slack, Outlook or a PDF reader.
-Instead of opening a browser straight away, Windows hands the link to
-LinkRouter and the picker appears.
-
-At the top, the picker shows **which app you clicked the link in**, with that
-app's icon, for example *You clicked this link in Slack*. LinkRouter finds the
-app from the process that asked Windows to open the link, skipping helpers
-such as `cmd.exe`. If it can't tell, it shows *Unknown app*. Below that come
-the link's site, the full link and your browsers.
+Click a link in any app, such as Teams, Slack, Outlook or a PDF reader. Windows
+hands it to LinkRouter, and the picker appears.
 
 | To... | Do this |
 | --- | --- |
@@ -103,50 +110,64 @@ the link's site, the full link and your browsers.
 | Report a link an app opened on its own | Click **I didn't click this** |
 | Just close the picker | Press `Esc` or the window's close button |
 
-Each choice is saved to your local history with the app that opened the
-link. The *I didn't click this* entries will feed the upcoming insights
-screen, so you can spot and block apps that open links by themselves.
-
-The setup screen also has a **How to use** page with the same guide inside
-the app.
-
-![How to use page](docs/help.png)
+The same guide is inside the app, under **How to use** on the setup screen.
 
 ### Link checks
 
-![A warning about a fake link](docs/warning.png)
+LinkRouter looks for tricks in the address itself:
 
-LinkRouter looks for tricks in the address itself: lookalike names
-(`rnicrosoft`, `paypa1`, Cyrillic letters), one-letter typos, a real address
-used as a decoy (`paypal.com.example.net`, `microsoft.com@example.net`), bare
-IP addresses, endings popular with scams, short links and unencrypted HTTP.
+- lookalike names, such as `rnicrosoft`, `paypa1` or Cyrillic letters
+- names one letter away from a well-known one
+- a real address used as a decoy, such as `paypal.com.example.net` or
+  `microsoft.com@example.net`
+- bare IP addresses, endings popular with scams, short links and unencrypted HTTP
 
-The check runs offline against a built-in list of well-known names in
-`crates/linkrouter-core/src/safety.rs`. It can't tell whether the page itself
-is safe, and it doesn't know every company, so no warning isn't a guarantee.
+The check runs on your PC against a built-in list of well-known names in
+[`safety.rs`](crates/linkrouter-core/src/safety.rs). It can't tell whether the
+page itself is safe, and it doesn't know every company, so no warning isn't a
+guarantee.
 
 ### Remembered sites
 
 A remembered site covers its subdomains. The setup screen lists them with a
 **Remove** button. A link that looks dangerous always shows the picker, even for
-a remembered site. The list is in `rules.json`, next to the history.
+a remembered site.
+
+### The app a link came from
+
+LinkRouter finds the app from the process that asked Windows to open the link,
+skipping helpers such as `cmd.exe`. If it can't tell, it shows *Unknown app*.
+
+### Start with Windows
+
+LinkRouter doesn't need to run in the background, because Windows starts it for
+each link. **Start with Windows** on the setup screen only adds a tray icon that
+opens the setup screen.
+
+### Updates
+
+Press **Check for updates** on the setup screen. If there is a newer version, a
+button opens the download page. LinkRouter never checks on its own. The Microsoft
+Store version has no button, because the Store updates it.
 
 ### Your privacy
 
-The history lives only in `%LOCALAPPDATA%\LinkRouter\history.jsonl`, with
-one line per link. LinkRouter makes no network requests and has no
-telemetry, and its window can't load anything from the internet. Delete the
-file at any time to clear your history.
+Your history and remembered sites stay on this PC, in `history.jsonl` and
+`rules.json` in `%LOCALAPPDATA%\LinkRouter`. LinkRouter never sends them
+anywhere and has no telemetry. Delete the files at any time to clear them.
+
+LinkRouter goes online only when you press **Check for updates**. It then asks
+GitHub for the newest version number and sends nothing about you or your links.
+The full text is in [Terms and privacy](src-tauri/terms.txt).
 
 ### Uninstall
 
 Choose another default browser in Windows Settings, then uninstall LinkRouter
-from *Settings > Apps*. Tick *Delete the application data* to remove your
-history too.
+from *Settings > Apps*. Tick *Delete the application data* to remove your history
+too.
 
-If you use `linkrouter.exe` on its own, click **Unregister** on the setup screen
-(or run `linkrouter.exe --unregister`), then delete the file and, if you like,
-the `%LOCALAPPDATA%\LinkRouter` folder.
+If you use the single `.exe`, click **Unregister** on the setup screen, then
+delete the file and, if you like, the `%LOCALAPPDATA%\LinkRouter` folder.
 
 ### Command line
 
@@ -161,30 +182,36 @@ the `%LOCALAPPDATA%\LinkRouter` folder.
 
 ## Build
 
-To publish a new release, push a version tag (for example
-`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the
-x64, x86 and ARM64 files and attaches them to a GitHub Release.
+Building on Windows needs the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/) (Rust with the MSVC
+toolchain). `linkrouter-core` builds and tests on any OS.
 
 ```sh
 cargo build --release -p linkrouter     # target/release/linkrouter.exe
 cargo test --workspace
 ```
 
-Building the app on Windows needs the
-[Tauri prerequisites](https://tauri.app/start/prerequisites/) (Rust with the
-MSVC toolchain). The `linkrouter-core` crate builds and tests on any OS.
+| Script | What it builds |
+| --- | --- |
+| `scripts/build-installer.ps1` | The installer. Also needs Node.js. |
+| `scripts/build-msix.ps1` | The Microsoft Store package |
+| `scripts/build-site.mjs` | The [website](https://mohamedbnradwan.github.io/link-router/), from `site` |
+| `scripts/build-images.mjs` | All icons, Store images and README screenshots, from `msix/art/icon.svg` |
 
-### Installer
-
-`.\scripts\build-installer.ps1` builds the setup `.exe`. It also needs Node.js.
+To publish a release, set the new version in `Cargo.toml` and
+`src-tauri/tauri.conf.json`, run `cargo check` to update `Cargo.lock`, and push
+it. Then push a tag with the same version, for example
+`git tag v0.3.0 && git push origin v0.3.0`. The Release workflow checks that they
+match, builds the installers and `.exe` files for x64, x86 and ARM64, and
+attaches them to a GitHub Release. **Check for updates** finds it from there.
 
 ### Microsoft Store package (MSIX)
 
 1. Reserve the app name in [Partner Center](https://partner.microsoft.com/dashboard).
 2. Copy the values from *Product identity* into `msix/identity.json`:
    *Package/Identity/Name*, *Package/Identity/Publisher* and
-   *Package/Properties/PublisherDisplayName*. Set `displayName` to the reserved
-   name.
+   *Package/Properties/PublisherDisplayName*. `displayName` is the reserved name,
+   *LinkRouter: Browser Picker*.
 3. Run `.\scripts\build-msix.ps1`. It builds x64, x86 and ARM64 and writes
    `target\msix\LinkRouter_<version>.msixbundle`, which is the file to upload.
    The Store signs it.
@@ -198,8 +225,7 @@ The packaged version differs from the installer in a few ways:
 - Windows often doesn't say which app opened the link. LinkRouter then shows the
   app that was in front, as *You probably clicked this link in...*.
 
-`node scripts/build-images.mjs` redraws all icons and Store images from
-`msix/art/icon.svg`. The images to upload to the listing are in `msix/store`.
+The images to upload to the Store listing are in `msix/store`.
 
 ## Layout
 
@@ -210,6 +236,7 @@ The packaged version differs from the installer in a few ways:
 | `src-tauri` | The app: command-line handling and the commands the UI calls. |
 | `msix` | Store package manifest, identity, icons and listing images. |
 | `scripts` | Builds the installer, the Store package and the images. |
+| `site` | The website, published by GitHub Pages. |
 | `ui` | The picker and setup screens (plain HTML, CSS and JS, no build step). |
 
 ## Roadmap

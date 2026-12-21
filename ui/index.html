@@ -93,6 +93,11 @@
         <ul class="found" data-slot="rules"></ul>
       </section>
       <p class="privacy" data-slot="privacy"></p>
+      <section class="update">
+        <span data-slot="update-text" role="status"></span>
+        <button type="button" class="ghost small" data-action="check-updates">Check for updates</button>
+        <button type="button" class="small" data-action="download" hidden>Open download page</button>
+      </section>
       <footer class="setup-foot">
         <button type="button" class="ghost small" data-action="help">How to use</button>
         <button type="button" class="ghost small" data-action="terms">Terms</button>
@@ -166,7 +171,8 @@
         </section>
         <section>
           <h2>Your privacy</h2>
-          <p>LinkRouter keeps a history of links and your choices in a file on this PC only. It makes no network requests and has no telemetry. Delete the file any time to clear your history.</p>
+          <p>LinkRouter keeps a history of links and your choices in a file on this PC only. It never sends them anywhere and has no telemetry. Delete the file any time to clear your history.</p>
+          <p data-only="unpackaged">LinkRouter goes online only when you press <strong>Check for updates</strong>. It then asks GitHub for the newest version number and sends nothing about you or your links.</p>
         </section>
         <section>
           <h2>Undo</h2>

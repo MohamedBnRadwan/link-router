@@ -38,6 +38,14 @@ pub fn open_startup_settings() -> Result<(), PlatformError> {
     Err(PlatformError::Unsupported)
 }
 
+pub fn open_web_page(_url: &str) -> Result<(), PlatformError> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn https_get(_host: &str, _path: &str) -> Result<String, PlatformError> {
+    Err(PlatformError::Unsupported)
+}
+
 pub fn autostart_enabled() -> bool {
     false
 }

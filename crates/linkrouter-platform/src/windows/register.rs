@@ -148,14 +148,18 @@ pub fn open_default_apps_settings() -> Result<(), PlatformError> {
         Some(aumid) => format!("registeredAUMID={}", aumid.replace('!', "%21")),
         None => format!("registeredAppUser={APP_KEY}"),
     };
-    open_settings(&format!("ms-settings:defaultapps?{app}"))
+    open_uri(&format!("ms-settings:defaultapps?{app}"))
 }
 
 pub fn open_startup_settings() -> Result<(), PlatformError> {
-    open_settings("ms-settings:startupapps")
+    open_uri("ms-settings:startupapps")
 }
 
-fn open_settings(uri: &str) -> Result<(), PlatformError> {
+pub fn open_web_page(url: &str) -> Result<(), PlatformError> {
+    open_uri(url)
+}
+
+fn open_uri(uri: &str) -> Result<(), PlatformError> {
     let uri = to_wide(uri);
     let verb = to_wide("open");
     // SAFETY: all strings are null-terminated and live across the call.
@@ -174,7 +178,7 @@ fn open_settings(uri: &str) -> Result<(), PlatformError> {
         Ok(())
     } else {
         Err(PlatformError::Other(format!(
-            "could not open Windows Settings (error {})",
+            "Windows could not open the page (error {})",
             result as isize
         )))
     }

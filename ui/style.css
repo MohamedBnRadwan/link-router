@@ -161,6 +161,8 @@ button.small { padding: 4px 10px; font-size: 12px; }
 .terms { white-space: pre-line; line-height: 1.5; }
 .found li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .privacy { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.update { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.update span { flex: 1; min-width: 0; font-size: 13px; }
 .setup-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .spacer { flex: 1; }
 main > .help { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; user-select: text; }

@@ -2,6 +2,7 @@
 
 mod autostart;
 mod browsers;
+mod http;
 mod icon;
 mod package;
 mod register;
@@ -10,8 +11,10 @@ mod wide;
 
 pub use autostart::{autostart_enabled, set_autostart};
 pub use browsers::discover_browsers;
+pub use http::https_get;
 pub use icon::app_icon_data_url;
 pub use package::package_family_name;
+pub use register::open_web_page;
 pub use register::{
     open_default_apps_settings, open_startup_settings, register, registration_status, unregister,
 };

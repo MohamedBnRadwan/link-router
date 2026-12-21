@@ -15,8 +15,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use linkrouter_core::link::find_link_arg;
 use linkrouter_core::safety::{self, Level};
 use linkrouter_core::{
-    paths, BrowserTarget, CancelReason, Decision, HistoryEntry, HistoryStore, Link, LinkCheck,
-    RuleStore, SourceApp, TermsStore,
+    paths, update, BrowserTarget, CancelReason, Decision, HistoryEntry, HistoryStore, Link,
+    LinkCheck, RuleStore, SourceApp, TermsStore,
 };
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
@@ -27,6 +27,8 @@ use tauri::{
 
 /// Shown before registering, and by the installer.
 const TERMS: &str = include_str!("../terms.txt");
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Why LinkRouter was started.
 enum Mode {
@@ -140,6 +142,7 @@ struct Rule {
 #[derive(Serialize)]
 struct Context {
     mode: &'static str,
+    version: &'static str,
     link: Option<LinkInfo>,
     source: Option<SourceApp>,
     /// Icon of the source app as a PNG data URL, when it can be read.
@@ -181,6 +184,7 @@ fn get_context(state: State<'_, AppState>) -> Context {
         .and_then(linkrouter_platform::app_icon_data_url);
     Context {
         mode,
+        version: VERSION,
         link,
         source,
         source_icon,
@@ -304,6 +308,31 @@ fn open_default_apps() -> Result<(), String> {
     linkrouter_platform::open_default_apps_settings().map_err(|e| e.to_string())
 }
 
+#[derive(Serialize)]
+struct UpdateCheck {
+    latest: String,
+    newer: bool,
+}
+
+/// Asks GitHub for the newest version. Runs only when the person presses the
+/// button, and off the main thread so the window stays responsive.
+#[tauri::command(async)]
+fn check_for_updates() -> Result<UpdateCheck, String> {
+    let host = update::LATEST_RELEASE_HOST;
+    let path = update::LATEST_RELEASE_PATH;
+    let answer = linkrouter_platform::https_get(host, path).map_err(|e| e.to_string())?;
+    let latest = update::release_version(&answer).ok_or("the answer had no version in it")?;
+    Ok(UpdateCheck {
+        newer: update::is_newer(&latest, VERSION),
+        latest,
+    })
+}
+
+#[tauri::command]
+fn open_download_page() -> Result<(), String> {
+    linkrouter_platform::open_web_page(update::DOWNLOAD_PAGE).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn get_terms() -> &'static str {
     TERMS
@@ -415,6 +444,8 @@ fn main() -> ExitCode {
             unregister_app,
             get_status,
             open_default_apps,
+            check_for_updates,
+            open_download_page,
             get_terms,
             accept_terms,
             set_autostart,

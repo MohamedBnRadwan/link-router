@@ -3,7 +3,7 @@
 //   src-tauri/icons, ui/icon.png   app icons
 //   msix/Assets                    icons and tiles inside the MSIX package
 //   msix/store                     images to upload to the Store listing
-//   docs                           README screenshots
+//   docs                           README and website pictures
 //
 // Run with `node scripts/build-images.mjs` (Node 22 or later, no packages).
 // Drawing is done by Microsoft Edge in the background, through its DevTools
@@ -19,6 +19,7 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const browserExe =
   process.env.BROWSER_EXE ||
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const appVersion = (await readFile(join(repo, "Cargo.toml"), "utf8")).match(/^version = "(.+)"/m)[1];
 const iconSvg = await readFile(join(repo, "msix/art/icon.svg"), "utf8");
 
 // --- A minimal DevTools client -------------------------------------------
@@ -240,6 +241,7 @@ const sample = {
     check: { level: "ok", findings: [], site: "github.com", owner: "GitHub" },
   },
   rules: [],
+  version: appVersion,
   source: { exe_name: "slack.exe", display_name: "Slack", exe_path: "C:\\Slack\\slack.exe" },
   browsers: [
     target("Brave"),
@@ -304,10 +306,10 @@ async function appScreen({ dark = false, help = false, scale = 1, status, ...dat
 
 async function docs() {
   const status = exeStatus;
-  await save("docs/picker.png", (await appScreen({ mode: "pick", status })).png);
-  await save("docs/warning.png", (await appScreen({ mode: "pick", status, link: fakeLink })).png);
+  await save("docs/picker.png", (await appScreen({ mode: "pick", status, scale: 2 })).png);
+  await save("docs/warning.png", (await appScreen({ mode: "pick", status, link: fakeLink, scale: 2 })).png);
   await save("docs/setup.png", (await appScreen({
-    mode: "setup", status, history_path: exePath, rules: [rememberedSite],
+    mode: "setup", status, history_path: exePath, rules: [rememberedSite], scale: 2,
   })).png);
   await save("docs/help.png", (await appScreen({ mode: "setup", status, help: true })).png);
 }
@@ -359,6 +361,7 @@ const cover = (width, height, { iconSize, title, line, top, art }) =>
     <div style="position:absolute;left:72px;top:${top}px">
       <div style="width:max-content;border-radius:${iconSize * 0.227}px;box-shadow:0 0 0 3px #ffffff59">${icon(iconSize)}</div>
       <div style="font-size:${title}px;font-weight:700;margin-top:${title * 0.4}px;letter-spacing:-.02em;line-height:1.1">LinkRouter</div>
+      <div style="font-size:${title * 0.52}px;font-weight:600;line-height:1.2">Browser Picker</div>
       <div style="font-size:${line}px;margin-top:${line * 0.4}px;color:#dfe7ff">Every link in the right browser</div>
     </div>`);
 
@@ -372,6 +375,19 @@ const boxArt = () =>
     iconSize: 132, title: 112, line: 44, top: 72,
     art: { fromX: 110, forkX: 330, toX: 740, midY: 760, gap: 190, win: 190, picked: 0, count: 3, stroke: 20 },
   });
+
+/** The wide picture at the top of the README. */
+const banner = () =>
+  field(`${routes(1280, 400, {
+    fromX: 690, forkX: 800, toX: 1040, midY: 200, gap: 118, win: 130, picked: 0, count: 3, stroke: 13,
+  })}
+    <div style="position:absolute;left:72px;top:0;height:100%;display:flex;flex-direction:column;justify-content:center">
+      <div style="display:flex;align-items:center;gap:24px">
+        <div style="border-radius:22px;box-shadow:0 0 0 3px #ffffff59">${icon(96)}</div>
+        <div style="font-size:76px;font-weight:700;letter-spacing:-.02em">LinkRouter</div>
+      </div>
+      <div style="font-size:32px;margin-top:22px;color:#dfe7ff">Every link in the right browser</div>
+    </div>`);
 
 /** A 1920x1080 listing screenshot: a heading next to the real app window. */
 async function screenshot(name, heading, text, screen) {
@@ -395,6 +411,7 @@ async function screenshot(name, heading, text, screen) {
 }
 
 async function storeListing() {
+  await save("docs/banner.png", await draw(1280, 400, banner(), 2));
   await save("msix/store/app-tile-300x300.png", await iconOn(300, 300, 300));
   await save("msix/store/hero-1920x1080.png", await draw(1920, 1080, hero()));
   await save("msix/store/hero-3840x2160.png", await draw(1920, 1080, hero(), 2));

@@ -16,6 +16,7 @@ pub mod rules;
 pub mod safety;
 pub mod source;
 pub mod terms;
+pub mod update;
 
 pub use browser::{BrowserFamily, BrowserTarget};
 pub use history::{CancelReason, Decision, HistoryEntry, HistoryStore};

@@ -1,8 +1,11 @@
 name: Release
 
-# Builds linkrouter.exe for Windows x64, x86 (32-bit) and ARM64.
-# Pushing a tag such as v0.1.0 publishes the three files as a GitHub
-# Release. Pull requests that touch this workflow only build, to check it.
+# Builds the installer and linkrouter.exe for Windows x64, x86 (32-bit) and
+# ARM64. Pushing a tag such as v0.3.0 publishes the files as a GitHub Release.
+# The tag must match the version in Cargo.toml, or the app would keep offering
+# the update it already has.
+#
+# Pull requests that touch this workflow only build, to check it.
 
 on:
   push:
@@ -33,6 +36,15 @@ jobs:
             runner: windows-11-arm
     steps:
       - uses: actions/checkout@v4
+      - name: Check that the tag matches the app's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargo = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+?)"').Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME -or $cargo -ne $version) {
+            throw "Tag $env:GITHUB_REF_NAME, Cargo.toml $cargo and tauri.conf.json $version must be the same version."
+          }
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -40,16 +52,18 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - name: Build
-        run: cargo build --release -p linkrouter --target ${{ matrix.target }}
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -Arch ${{ matrix.arch }}
       - name: Rename
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/linkrouter.exe" "dist/linkrouter-windows-${{ matrix.arch }}.exe"
+          Copy-Item "target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe" "dist/linkrouter-setup-${{ matrix.arch }}.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: linkrouter-windows-${{ matrix.arch }}
-          path: dist/linkrouter-windows-${{ matrix.arch }}.exe
+          path: dist/*.exe
 
   publish:
     name: Publish release

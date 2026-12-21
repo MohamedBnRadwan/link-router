@@ -101,3 +101,14 @@ pub fn autostart_enabled() -> bool {
 pub fn set_autostart(exe_path: &str, enabled: bool) -> Result<(), PlatformError> {
     imp::set_autostart(exe_path, enabled)
 }
+
+/// Opens a web page in the default browser.
+pub fn open_web_page(url: &str) -> Result<(), PlatformError> {
+    imp::open_web_page(url)
+}
+
+/// Downloads `https://<host><path>` as text. This is LinkRouter's only network
+/// access, and only for the update check that the person starts.
+pub fn https_get(host: &str, path: &str) -> Result<String, PlatformError> {
+    imp::https_get(host, path)
+}
