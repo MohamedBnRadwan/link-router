@@ -1,0 +1,19 @@
+[package]
+name = "linkrouter-core"
+description = "Platform-independent logic for LinkRouter: links, browsers, profiles and the local history log."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+url.workspace = true
+dirs.workspace = true
+png.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

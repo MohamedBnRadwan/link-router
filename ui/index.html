@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LinkRouter</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main id="root" aria-live="polite"></main>
+
+    <template id="pick-view">
+      <header class="head">
+        <h1>Open this link in…</h1>
+      </header>
+      <section class="from" data-slot="from">
+        <span class="from-icon" data-slot="from-icon" aria-hidden="true"></span>
+        <div class="from-text">
+          <span class="from-label">You clicked this link in</span>
+          <strong class="from-name" data-slot="from-name"></strong>
+        </div>
+        <span class="from-exe" data-slot="from-exe"></span>
+      </section>
+      <section class="link-card">
+        <div class="link-text">
+          <div class="host" data-slot="host"></div>
+          <div class="url" data-slot="url"></div>
+        </div>
+        <button type="button" class="ghost small" data-action="copy">Copy</button>
+      </section>
+      <ul class="browsers" data-slot="browsers"></ul>
+      <p class="empty" data-slot="empty" hidden>
+        No browsers were found. Install a browser, then open the link again.
+      </p>
+      <footer class="decline">
+        <span class="decline-label">Not opening it?</span>
+        <div class="decline-buttons">
+          <button type="button" class="ghost" data-reason="dont_open">Don’t open</button>
+          <button type="button" class="ghost" data-reason="changed_mind">Changed my mind</button>
+          <button type="button" class="ghost warn" data-reason="did_not_click">I didn’t click this</button>
+        </div>
+        <p class="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to close.</p>
+      </footer>
+    </template>
+
+    <template id="setup-view">
+      <header class="head brand">
+        <img src="icon.png" alt="" width="40" height="40" />
+        <div>
+          <h1>LinkRouter</h1>
+          <p class="source">Choose which browser opens each link.</p>
+        </div>
+      </header>
+      <section class="steps">
+        <div class="step" data-slot="step-register">
+          <div class="step-text">
+            <strong>1. Register LinkRouter as a browser</strong>
+            <span data-slot="register-status"></span>
+          </div>
+          <button type="button" data-action="register">Register</button>
+        </div>
+        <div class="step" data-slot="step-default">
+          <div class="step-text">
+            <strong>2. Make it your default browser</strong>
+            <span data-slot="default-status"></span>
+          </div>
+          <button type="button" data-action="settings">Open Settings</button>
+        </div>
+      </section>
+      <section>
+        <h2>Browsers found</h2>
+        <ul class="found" data-slot="found"></ul>
+      </section>
+      <p class="privacy" data-slot="privacy"></p>
+      <footer class="setup-foot">
+        <button type="button" class="ghost small" data-action="help">How to use</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost small" data-action="unregister">Unregister</button>
+        <button type="button" class="ghost small" data-action="close">Close</button>
+      </footer>
+    </template>
+
+    <template id="help-view">
+      <header class="head brand">
+        <img src="icon.png" alt="" width="40" height="40" />
+        <div>
+          <h1>How to use LinkRouter</h1>
+          <p class="source">LinkRouter sits between your apps and your browsers.</p>
+        </div>
+      </header>
+      <div class="help">
+        <section>
+          <h2>Set it up once</h2>
+          <ol>
+            <li>On the setup screen, click <strong>Register</strong>.</li>
+            <li>Click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
+            <li>Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
+          </ol>
+        </section>
+        <section>
+          <h2>Open a link</h2>
+          <p>Click a link in any app, such as Teams, Slack, Outlook or a PDF. Instead of a browser, the LinkRouter picker appears.</p>
+          <ul>
+            <li>The highlighted box at the top shows <strong>which app you clicked the link in</strong>, with that app’s icon, such as “You clicked this link in Slack”.</li>
+            <li>If LinkRouter can’t tell, it shows <strong>Unknown app</strong>.</li>
+            <li>Every link is saved to your history together with that app.</li>
+          </ul>
+          <ul>
+            <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
+            <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>
+            <li><strong>Copy</strong> puts the link on your clipboard without opening it.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Don’t want to open it?</h2>
+          <ul>
+            <li><strong>Don’t open</strong>: you saw the link and decided against it.</li>
+            <li><strong>Changed my mind</strong>: you clicked it, but no longer need it.</li>
+            <li><strong>I didn’t click this</strong>: an app opened the link on its own. LinkRouter remembers which app did it, so later versions can warn you about or block that app.</li>
+            <li><kbd>Esc</kbd> or the window’s close button simply closes the picker.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Your privacy</h2>
+          <p>LinkRouter keeps a history of links and your choices in a file on this PC only. It makes no network requests and has no telemetry. Delete the file any time to clear your history.</p>
+        </section>
+        <section>
+          <h2>Undo</h2>
+          <p>Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+        </section>
+        <section>
+          <h2>Coming next</h2>
+          <p>Rules such as “links from Teams open in Edge (Work)”, a “remember this” option in the picker, and private insights from your history.</p>
+        </section>
+      </div>
+      <footer class="setup-foot">
+        <button type="button" data-action="back">Back</button>
+      </footer>
+    </template>
+
+    <template id="invalid-view">
+      <header class="head">
+        <h1>LinkRouter can’t open this</h1>
+        <p class="source" data-slot="error"></p>
+      </header>
+      <section class="link-card"><div class="url" data-slot="raw"></div></section>
+      <footer class="setup-foot">
+        <button type="button" data-action="close">Close</button>
+      </footer>
+    </template>
+  </body>
+</html>

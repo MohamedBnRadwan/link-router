@@ -1,0 +1,150 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f9;
+  --card: #ffffff;
+  --text: #17171c;
+  --muted: #6b6b76;
+  --line: #e3e3e8;
+  --accent: #3b6cf6;
+  --accent-text: #ffffff;
+  --hover: #eef2ff;
+  --warn: #b4232c;
+  --radius: 10px;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1b20;
+    --card: #25252c;
+    --text: #ececf1;
+    --muted: #9d9daa;
+    --line: #34343d;
+    --accent: #6d8ff8;
+    --hover: #2e3447;
+    --warn: #ff7b84;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  user-select: none;
+  overflow: hidden;
+}
+
+main { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px; height: 100%; }
+main > * { flex: none; }
+/* While measuring, let the page take its natural height. */
+main.measuring { height: auto; }
+/* If the window hits its maximum height, the browser list scrolls. */
+main > .browsers, main > section:has(.found) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+
+h1 { font-size: 17px; font-weight: 600; margin: 0; }
+h2 { font-size: 12px; font-weight: 600; margin: 0 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.head .source { margin: 2px 0 0; color: var(--muted); }
+.brand { display: flex; gap: 12px; align-items: center; }
+
+.from {
+  display: flex; align-items: center; gap: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: var(--radius); padding: 10px 12px;
+}
+.from-icon {
+  width: 36px; height: 36px; border-radius: 9px; flex: none;
+  display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 16px;
+}
+.from-icon.has-img { background: transparent; }
+.from-icon img { width: 32px; height: 32px; }
+.from.unknown { background: var(--card); border-color: var(--line); }
+.from.unknown .from-icon { background: var(--line); color: var(--muted); }
+.from-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.from-label { color: var(--muted); font-size: 12px; }
+.from-name { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.from-exe { color: var(--muted); font: 11px ui-monospace, Consolas, monospace; }
+
+.link-card {
+  display: flex; gap: 10px; align-items: center;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 10px 12px;
+}
+.link-text { min-width: 0; flex: 1; }
+.host { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.url {
+  color: var(--muted); font-size: 12px; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  user-select: text;
+}
+
+.browsers, .found { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.browser {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 9px 12px; font: inherit; text-align: left; cursor: pointer;
+}
+.browser:hover, .browser:focus-visible { background: var(--hover); border-color: var(--accent); outline: none; }
+.badge {
+  width: 30px; height: 30px; border-radius: 8px; flex: none;
+  display: grid; place-items: center; color: #fff; font-weight: 700;
+}
+.browser-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.browser-name { font-weight: 600; }
+.browser-profile { color: var(--muted); font-size: 12px; }
+
+kbd {
+  font: 11px/1 ui-monospace, Consolas, monospace;
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+  padding: 2px 5px; color: var(--muted); background: var(--bg);
+}
+kbd:empty { display: none; }
+
+button {
+  font: inherit; cursor: pointer; border-radius: 8px; padding: 7px 14px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+  white-space: nowrap;
+}
+button:disabled { opacity: .45; cursor: default; }
+button.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+button.ghost:hover:not(:disabled) { background: var(--hover); }
+button.warn { color: var(--warn); }
+button.small { padding: 4px 10px; font-size: 12px; }
+
+.decline { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.decline-label { color: var(--muted); font-size: 12px; }
+.decline-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.decline-buttons button { flex: 1; padding: 7px 8px; }
+.hint { margin: 0; color: var(--muted); font-size: 12px; }
+.empty, .muted { color: var(--muted); }
+
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.step {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
+}
+.step-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.step-text span { color: var(--muted); font-size: 12px; }
+.step.done strong::after { content: " ✓"; color: #1f9d55; }
+.found li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.privacy { margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.setup-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.spacer { flex: 1; }
+main > .help { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; user-select: text; }
+.help section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.help p, .help ol, .help ul { margin: 0; line-height: 1.5; }
+.help ol, .help ul { padding-left: 20px; }
+.help li + li { margin-top: 3px; }
+code { font: 12px ui-monospace, Consolas, monospace; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+
+.error-bar {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+}

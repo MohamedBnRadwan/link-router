@@ -1,0 +1,24 @@
+[package]
+name = "linkrouter-platform"
+description = "OS integration for LinkRouter: browser discovery, registering as a browser, and finding the app that opened a link."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+linkrouter-core.workspace = true
+thiserror.workspace = true
+dirs.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
