@@ -1,0 +1,209 @@
+//! Reading browser profile lists from the browsers' own files.
+//!
+//! These parsers take file contents rather than paths so they can be tested
+//! without real browsers installed.
+
+use serde_json::Value;
+
+/// A browser profile: the key the browser needs on its command line, and the
+/// name the person gave it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Profile {
+    pub key: String,
+    pub name: String,
+}
+
+/// Reads profiles from a Chromium `Local State` file.
+///
+/// The key is the profile folder (`Default`, `Profile 1`, ...) and the name
+/// is the one shown in the browser's profile menu. Profiles are sorted by
+/// folder so the order is stable.
+pub fn parse_chromium_local_state(json: &str) -> Vec<Profile> {
+    let Ok(root) = serde_json::from_str::<Value>(json) else {
+        return Vec::new();
+    };
+    let Some(cache) = root
+        .pointer("/profile/info_cache")
+        .and_then(Value::as_object)
+    else {
+        return Vec::new();
+    };
+    let mut profiles: Vec<Profile> = cache
+        .iter()
+        .filter(|(key, _)| !key.starts_with("System") && !key.starts_with("Guest"))
+        .map(|(key, info)| {
+            let name = info
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or(key)
+                .to_string();
+            Profile {
+                key: key.clone(),
+                name,
+            }
+        })
+        .collect();
+    profiles.sort_by_key(|p| profile_sort_key(&p.key));
+    profiles
+}
+
+fn profile_sort_key(key: &str) -> (u8, u32, String) {
+    if key == "Default" {
+        return (0, 0, String::new());
+    }
+    match key.strip_prefix("Profile ").and_then(|n| n.parse().ok()) {
+        Some(n) => (1, n, String::new()),
+        None => (2, 0, key.to_string()),
+    }
+}
+
+/// Reads profile names from a Firefox `profiles.ini` file.
+///
+/// Firefox selects a profile by name with `-P <name>`, so the key and the
+/// name are the same.
+pub fn parse_firefox_profiles_ini(ini: &str) -> Vec<Profile> {
+    let mut profiles = Vec::new();
+    let mut in_profile = false;
+    for line in ini.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_profile = line.starts_with("[Profile");
+            continue;
+        }
+        if !in_profile {
+            continue;
+        }
+        if let Some(name) = line.strip_prefix("Name=") {
+            let name = name.trim();
+            if !name.is_empty() {
+                profiles.push(Profile {
+                    key: name.to_string(),
+                    name: name.to_string(),
+                });
+            }
+        }
+    }
+    profiles
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chromium_local_state() {
+        let json = r#"{
+            "profile": { "info_cache": {
+                "Profile 10": { "name": "Side" },
+                "Profile 2": { "name": "Work" },
+                "Default": { "name": "Person 1" },
+                "Guest Profile": { "name": "Guest" },
+                "Profile 3": { "name": "" }
+            }}
+        }"#;
+        let profiles = parse_chromium_local_state(json);
+        let keys: Vec<_> = profiles
+            .iter()
+            .map(|p| (p.key.as_str(), p.name.as_str()))
+            .collect();
+        assert_eq!(
+            keys,
+            vec![
+                ("Default", "Person 1"),
+                ("Profile 2", "Work"),
+                ("Profile 3", "Profile 3"),
+                ("Profile 10", "Side"),
+            ]
+        );
+    }
+
+    #[test]
+    fn chromium_bad_input() {
+        assert!(parse_chromium_local_state("not json").is_empty());
+        assert!(parse_chromium_local_state("{}").is_empty());
+    }
+
+    #[test]
+    fn firefox_profiles_ini() {
+        let ini = "[Install308046B0AF4A39CB]\nDefault=Profiles/abc.default-release\n\n\
+                   [Profile1]\nName=default\nIsRelative=1\nPath=Profiles/x.default\n\n\
+                   [Profile0]\nName=default-release\nIsRelative=1\nPath=Profiles/abc.default-release\nDefault=1\n\n\
+                   [General]\nStartWithLastProfile=1\nVersion=2\n";
+        let names: Vec<_> = parse_firefox_profiles_ini(ini)
+            .into_iter()
+            .map(|p| p.name)
+            .collect();
+        assert_eq!(names, vec!["default", "default-release"]);
+    }
+}
+
+/// Where a Chromium browser keeps its profiles, relative to the local app
+/// data folder (`%LOCALAPPDATA%` on Windows), based on its executable path.
+pub fn chromium_user_data_subdir(exe_path: &str) -> Option<&'static str> {
+    let p = exe_path.to_ascii_lowercase().replace('/', "\\");
+    let file = p.rsplit('\\').next().unwrap_or(&p);
+    let dir = match file {
+        "chrome.exe" if p.contains("chrome sxs") => r"Google\Chrome SxS\User Data",
+        "chrome.exe" if p.contains("chrome beta") => r"Google\Chrome Beta\User Data",
+        "chrome.exe" if p.contains("chrome dev") => r"Google\Chrome Dev\User Data",
+        "chrome.exe" if p.contains("chromium") => r"Chromium\User Data",
+        "chrome.exe" => r"Google\Chrome\User Data",
+        "msedge.exe" if p.contains("edge sxs") => r"Microsoft\Edge SxS\User Data",
+        "msedge.exe" if p.contains("edge beta") => r"Microsoft\Edge Beta\User Data",
+        "msedge.exe" if p.contains("edge dev") => r"Microsoft\Edge Dev\User Data",
+        "msedge.exe" => r"Microsoft\Edge\User Data",
+        "brave.exe" if p.contains("brave-browser-beta") => {
+            r"BraveSoftware\Brave-Browser-Beta\User Data"
+        }
+        "brave.exe" if p.contains("brave-browser-nightly") => {
+            r"BraveSoftware\Brave-Browser-Nightly\User Data"
+        }
+        "brave.exe" => r"BraveSoftware\Brave-Browser\User Data",
+        "vivaldi.exe" => r"Vivaldi\User Data",
+        _ => return None,
+    };
+    Some(dir)
+}
+
+/// Where a Firefox-based browser keeps `profiles.ini`, relative to the
+/// roaming app data folder (`%APPDATA%` on Windows).
+pub fn firefox_profiles_ini_subpath(exe_path: &str) -> Option<&'static str> {
+    let p = exe_path.to_ascii_lowercase().replace('/', "\\");
+    let file = p.rsplit('\\').next().unwrap_or(&p);
+    match file {
+        "firefox.exe" => Some(r"Mozilla\Firefox\profiles.ini"),
+        "librewolf.exe" => Some(r"librewolf\profiles.ini"),
+        "waterfox.exe" => Some(r"Waterfox\profiles.ini"),
+        "floorp.exe" => Some(r"Floorp\profiles.ini"),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod location_tests {
+    use super::*;
+
+    #[test]
+    fn chromium_locations() {
+        assert_eq!(
+            chromium_user_data_subdir(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+            Some(r"Google\Chrome\User Data")
+        );
+        assert_eq!(
+            chromium_user_data_subdir(
+                r"C:\Program Files (x86)\Microsoft\Edge Beta\Application\msedge.exe"
+            ),
+            Some(r"Microsoft\Edge Beta\User Data")
+        );
+        assert_eq!(chromium_user_data_subdir(r"C:\x\opera.exe"), None);
+    }
+
+    #[test]
+    fn firefox_locations() {
+        assert_eq!(
+            firefox_profiles_ini_subpath(r"C:\Program Files\Mozilla Firefox\firefox.exe"),
+            Some(r"Mozilla\Firefox\profiles.ini")
+        );
+        assert_eq!(firefox_profiles_ini_subpath(r"C:\x\chrome.exe"), None);
+    }
+}
