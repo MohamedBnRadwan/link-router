@@ -1584,7 +1584,7 @@ checksum = "91d3c7928816ab9ebef4682f0ade7e64c74f0ecd50428cef4eeaa5aa62155307"
 
 [[package]]
 name = "linkrouter"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "linkrouter-core",
  "linkrouter-platform",
@@ -1596,7 +1596,7 @@ dependencies = [
 
 [[package]]
 name = "linkrouter-core"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "base64 0.22.1",
  "dirs 6.0.0",
@@ -1610,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "linkrouter-platform"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "dirs 6.0.0",
  "linkrouter-core",

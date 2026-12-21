@@ -53,6 +53,11 @@ pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
     imp::app_icon_data_url(exe_path)
 }
 
+/// Gives a window, by its OS handle, LinkRouter's large icon.
+pub fn set_window_icon(window: isize) {
+    imp::set_window_icon(window);
+}
+
 /// The package family name when LinkRouter runs from an MSIX package (the
 /// Microsoft Store version), otherwise `None`.
 pub fn package_family_name() -> Option<&'static str> {

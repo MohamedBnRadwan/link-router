@@ -11,6 +11,9 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::Shell::SHDefExtractIconW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetSystemMetrics, SendMessageW, ICON_BIG, SM_CXICON, WM_SETICON,
+};
 
 use super::wide::to_wide;
 
@@ -21,10 +24,33 @@ const ICON_SIZE: u32 = 64;
 /// The executable's main icon as a PNG `data:` URL, or `None` if it has no
 /// icon we can read (for example some Store apps).
 pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
+    let icon = extract_icon(exe_path, ICON_SIZE)?;
+    let result = icon_to_data_url(icon);
+    // SAFETY: `icon` came from `extract_icon` and is destroyed once.
+    unsafe { DestroyIcon(icon) };
+    result
+}
+
+/// Gives a window LinkRouter's icon in the large size, for the taskbar and
+/// Alt+Tab. Tauri sets only the small one.
+pub fn set_window_icon(window: isize) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    // SAFETY: only reads a system setting.
+    let size = unsafe { GetSystemMetrics(SM_CXICON) };
+    if let Some(icon) = extract_icon(&exe.to_string_lossy(), size as u32) {
+        // SAFETY: Windows ignores the message if the window is gone. The icon
+        // stays loaded for as long as the window may use it.
+        unsafe { SendMessageW(window as _, WM_SETICON, ICON_BIG as usize, icon as isize) };
+    }
+}
+
+/// Loads the main icon of an executable. The caller destroys it.
+fn extract_icon(exe_path: &str, size: u32) -> Option<HICON> {
     let wide = to_wide(exe_path);
     let mut large: HICON = std::ptr::null_mut();
-    // SAFETY: `wide` is null-terminated; we ask for one large icon and
-    // destroy it below.
+    // SAFETY: `wide` is null-terminated and we ask for one icon.
     let result = unsafe {
         SHDefExtractIconW(
             wide.as_ptr(),
@@ -32,17 +58,11 @@ pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
             0,
             &mut large,
             std::ptr::null_mut(),
-            ICON_SIZE,
+            size,
         )
     };
     // Zero is S_OK; S_FALSE means there is no icon.
-    if result != 0 || large.is_null() {
-        return None;
-    }
-    let result = icon_to_data_url(large);
-    // SAFETY: `large` came from SHDefExtractIconW and is destroyed once.
-    unsafe { DestroyIcon(large) };
-    result
+    (result == 0 && !large.is_null()).then_some(large)
 }
 
 fn icon_to_data_url(icon: HICON) -> Option<String> {

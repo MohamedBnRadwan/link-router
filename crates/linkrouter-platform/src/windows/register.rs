@@ -37,7 +37,8 @@ pub fn register(exe_path: &str) -> Result<(), PlatformError> {
         return Ok(());
     }
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let icon = format!("\"{exe_path}\",0");
+    // Without quotes, like other browsers write it.
+    let icon = format!("{exe_path},0");
     let open_url = format!("\"{exe_path}\" \"%1\"");
 
     // The URL handler that Windows calls with the link.

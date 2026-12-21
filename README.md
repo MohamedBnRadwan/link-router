@@ -219,7 +219,7 @@ cargo test --workspace
 To publish a release, set the new version in `Cargo.toml` and
 `src-tauri/tauri.conf.json`, run `cargo check` to update `Cargo.lock`, and push
 it. Then push a tag with the same version, for example
-`git tag v0.5.0 && git push origin v0.5.0`. The Release workflow checks that they
+`git tag v0.5.1 && git push origin v0.5.1`. The Release workflow checks that they
 match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 

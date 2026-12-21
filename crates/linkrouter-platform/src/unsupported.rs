@@ -57,3 +57,5 @@ pub fn set_autostart(_exe_path: &str, _enabled: bool) -> Result<(), PlatformErro
 pub fn app_icon_data_url(_exe_path: &str) -> Option<String> {
     None
 }
+
+pub fn set_window_icon(_window: isize) {}

@@ -12,7 +12,7 @@ mod wide;
 pub use autostart::{autostart_enabled, set_autostart};
 pub use browsers::discover_browsers;
 pub use http::https_get;
-pub use icon::app_icon_data_url;
+pub use icon::{app_icon_data_url, set_window_icon};
 pub use package::package_family_name;
 pub use register::open_web_page;
 pub use register::{

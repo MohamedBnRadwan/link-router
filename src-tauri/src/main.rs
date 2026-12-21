@@ -363,6 +363,10 @@ fn show_window(window: WebviewWindow, height: f64) -> Result<(), String> {
     } else {
         440.0
     };
+    #[cfg(windows)]
+    if let Ok(handle) = window.hwnd() {
+        linkrouter_platform::set_window_icon(handle.0 as isize);
+    }
     window
         .set_size(LogicalSize::new(width, height))
         .and_then(|_| window.center())
