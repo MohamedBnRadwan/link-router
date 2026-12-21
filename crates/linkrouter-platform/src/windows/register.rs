@@ -4,6 +4,10 @@
 //! app can only register itself so it shows up in Settings > Default apps,
 //! where the person picks it. Everything here is written under
 //! `HKEY_CURRENT_USER`, so no admin rights are needed.
+//!
+//! The packaged (MSIX) version is different: Windows registers it from the
+//! `http`, `https`, `.htm` and `.html` entries in `msix/AppxManifest.xml` when
+//! it is installed, and any registry keys it wrote would be private to it.
 
 use std::io;
 
@@ -11,9 +15,10 @@ use windows_sys::Win32::UI::Shell::{
     SHChangeNotify, ShellExecuteW, SHCNE_ASSOCCHANGED, SHCNF_IDLIST,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-use winreg::enums::HKEY_CURRENT_USER;
+use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER};
 use winreg::RegKey;
 
+use super::package::{app_user_model_id, package_family_name};
 use super::wide::to_wide;
 use crate::{PlatformError, RegistrationStatus};
 
@@ -28,6 +33,9 @@ const PROG_ID_PATH: &str = r"Software\Classes\LinkRouterURL";
 const REGISTERED_APPS: &str = r"Software\RegisteredApplications";
 
 pub fn register(exe_path: &str) -> Result<(), PlatformError> {
+    if package_family_name().is_some() {
+        return Ok(());
+    }
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let icon = format!("\"{exe_path}\",0");
     let open_url = format!("\"{exe_path}\" \"%1\"");
@@ -76,6 +84,11 @@ pub fn register(exe_path: &str) -> Result<(), PlatformError> {
 }
 
 pub fn unregister() -> Result<(), PlatformError> {
+    if package_family_name().is_some() {
+        return Err(PlatformError::Other(
+            "Windows removes this version from the browser list when you uninstall it".into(),
+        ));
+    }
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     ignore_missing(hkcu.delete_subkey_all(CLIENT_PATH))?;
     ignore_missing(hkcu.delete_subkey_all(PROG_ID_PATH))?;
@@ -90,11 +103,17 @@ pub fn unregister() -> Result<(), PlatformError> {
 
 pub fn registration_status() -> RegistrationStatus {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let registered = hkcu
-        .open_subkey(REGISTERED_APPS)
-        .and_then(|k| k.get_value::<String, _>(APP_KEY))
-        .is_ok()
-        && hkcu.open_subkey(PROG_ID_PATH).is_ok();
+    let aumid = app_user_model_id();
+    let registered = package_family_name().is_some()
+        || (hkcu
+            .open_subkey(REGISTERED_APPS)
+            .and_then(|k| k.get_value::<String, _>(APP_KEY))
+            .is_ok()
+            && hkcu.open_subkey(PROG_ID_PATH).is_ok());
+    let is_ours = |prog_id: &str| match &aumid {
+        Some(aumid) => prog_id_belongs_to(prog_id, aumid),
+        None => prog_id.eq_ignore_ascii_case(PROG_ID),
+    };
     // Only report LinkRouter as the default when it handles both http and
     // https links; otherwise some links would still bypass it.
     let is_default = ["http", "https"].iter().all(|scheme| {
@@ -103,7 +122,7 @@ pub fn registration_status() -> RegistrationStatus {
                 r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\{choice}"
             ))
             .and_then(|k| k.get_value::<String, _>("ProgId"))
-            .is_ok_and(|id| id.eq_ignore_ascii_case(PROG_ID))
+            .is_ok_and(|id| is_ours(&id))
         })
     });
     RegistrationStatus {
@@ -112,12 +131,32 @@ pub fn registration_status() -> RegistrationStatus {
     }
 }
 
+/// Windows gives a packaged app generated ProgIDs, such as `AppX07yd...`, that
+/// name the app they belong to.
+fn prog_id_belongs_to(prog_id: &str, aumid: &str) -> bool {
+    RegKey::predef(HKEY_CLASSES_ROOT)
+        .open_subkey(format!(r"{prog_id}\Application"))
+        .and_then(|k| k.get_value::<String, _>("AppUserModelID"))
+        .is_ok_and(|id| id.eq_ignore_ascii_case(aumid))
+}
+
 pub fn open_default_apps_settings() -> Result<(), PlatformError> {
     // Windows 11 opens LinkRouter's own page directly with this link;
     // Windows 10 ignores the parameter and shows the general page.
-    let uri = to_wide(format!(
-        "ms-settings:defaultapps?registeredAppUser={APP_KEY}"
-    ));
+    let app = match app_user_model_id() {
+        // `!` is the only character in the ID that needs escaping.
+        Some(aumid) => format!("registeredAUMID={}", aumid.replace('!', "%21")),
+        None => format!("registeredAppUser={APP_KEY}"),
+    };
+    open_settings(&format!("ms-settings:defaultapps?{app}"))
+}
+
+pub fn open_startup_settings() -> Result<(), PlatformError> {
+    open_settings("ms-settings:startupapps")
+}
+
+fn open_settings(uri: &str) -> Result<(), PlatformError> {
+    let uri = to_wide(uri);
     let verb = to_wide("open");
     // SAFETY: all strings are null-terminated and live across the call.
     let result = unsafe {
@@ -153,7 +192,7 @@ fn notify_association_change() {
     };
 }
 
-fn ignore_missing(result: io::Result<()>) -> io::Result<()> {
+pub fn ignore_missing(result: io::Result<()>) -> io::Result<()> {
     match result {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
         other => other,

@@ -24,6 +24,14 @@ const SOURCES: &[(winreg::HKEY, &str)] = &[
     ),
 ];
 
+/// Programs that register as browsers but can't usefully open a link.
+const NOT_BROWSERS: &[&str] = &[
+    // Windows now sends Internet Explorer to Edge.
+    "iexplore.exe",
+    // Another link picker, which would only ask again.
+    "browser_picker.exe",
+];
+
 pub fn discover_browsers() -> Vec<BrowserTarget> {
     let own_exe = std::env::current_exe()
         .ok()
@@ -52,6 +60,10 @@ pub fn discover_browsers() -> Vec<BrowserTarget> {
             };
             let exe_lower = exe.to_ascii_lowercase();
             if own_exe.as_deref() == Some(exe_lower.as_str()) || !Path::new(&exe).exists() {
+                continue;
+            }
+            let file_name = exe_lower.rsplit('\\').next().unwrap_or(&exe_lower);
+            if NOT_BROWSERS.contains(&file_name) {
                 continue;
             }
             if !seen.insert(exe_lower) {

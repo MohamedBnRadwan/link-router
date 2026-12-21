@@ -15,4 +15,4 @@ linkrouter-core.workspace = true
 linkrouter-platform.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tauri = { version = "2", features = ["custom-protocol"] }
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }

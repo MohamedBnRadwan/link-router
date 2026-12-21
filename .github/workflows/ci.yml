@@ -38,3 +38,35 @@ jobs:
         with:
           name: linkrouter-windows-x64
           path: target/release/linkrouter.exe
+
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: ./scripts/build-installer.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linkrouter-setup-x64
+          path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+
+  msix:
+    name: MSIX package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc, aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - run: ./scripts/build-msix.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linkrouter-msix
+          path: |
+            target/msix/*.msixbundle
+            target/msix/packages/*.msix

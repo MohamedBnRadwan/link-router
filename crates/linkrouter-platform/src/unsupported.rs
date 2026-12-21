@@ -10,6 +10,14 @@ pub fn detect_source_app() -> Option<SourceApp> {
     None
 }
 
+pub fn package_family_name() -> Option<&'static str> {
+    None
+}
+
+pub fn launch(exe: &str, args: &[String]) -> std::io::Result<()> {
+    std::process::Command::new(exe).args(args).spawn().map(drop)
+}
+
 pub fn register(_exe_path: &str) -> Result<(), PlatformError> {
     Err(PlatformError::Unsupported)
 }
@@ -23,6 +31,18 @@ pub fn registration_status() -> RegistrationStatus {
 }
 
 pub fn open_default_apps_settings() -> Result<(), PlatformError> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn open_startup_settings() -> Result<(), PlatformError> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn autostart_enabled() -> bool {
+    false
+}
+
+pub fn set_autostart(_exe_path: &str, _enabled: bool) -> Result<(), PlatformError> {
     Err(PlatformError::Unsupported)
 }
 

@@ -16,7 +16,8 @@ pub struct Profile {
 /// Reads profiles from a Chromium `Local State` file.
 ///
 /// The key is the profile folder (`Default`, `Profile 1`, ...) and the name
-/// is the one shown in the browser's profile menu. Profiles are sorted by
+/// is the one shown in the browser's profile menu. When two profiles have the
+/// same name, their account email is added to tell them apart. Profiles are sorted by
 /// folder so the order is stable.
 pub fn parse_chromium_local_state(json: &str) -> Vec<Profile> {
     let Ok(root) = serde_json::from_str::<Value>(json) else {
@@ -45,7 +46,29 @@ pub fn parse_chromium_local_state(json: &str) -> Vec<Profile> {
         })
         .collect();
     profiles.sort_by_key(|p| profile_sort_key(&p.key));
+    add_detail_to_shared_names(&mut profiles, |key| {
+        cache
+            .get(key)?
+            .get("user_name")?
+            .as_str()
+            .map(str::to_string)
+    });
+    // Still the same, such as two profiles without an account.
+    add_detail_to_shared_names(&mut profiles, |key| Some(key.to_string()));
     profiles
+}
+
+/// Turns `Name` into `Name, <detail>` for every name used more than once.
+fn add_detail_to_shared_names(profiles: &mut [Profile], detail: impl Fn(&str) -> Option<String>) {
+    let names: Vec<String> = profiles.iter().map(|p| p.name.clone()).collect();
+    for profile in profiles {
+        if names.iter().filter(|n| **n == profile.name).count() < 2 {
+            continue;
+        }
+        if let Some(detail) = detail(&profile.key).filter(|d| !d.is_empty()) {
+            profile.name = format!("{}, {detail}", profile.name);
+        }
+    }
 }
 
 fn profile_sort_key(key: &str) -> (u8, u32, String) {
@@ -113,6 +136,33 @@ mod tests {
                 ("Profile 2", "Work"),
                 ("Profile 3", "Profile 3"),
                 ("Profile 10", "Side"),
+            ]
+        );
+    }
+
+    #[test]
+    fn chromium_profiles_with_the_same_name() {
+        let json = r#"{
+            "profile": { "info_cache": {
+                "Default": { "name": "Sam", "user_name": "sam@work.example" },
+                "Profile 1": { "name": "Sam", "user_name": "sam@home.example" },
+                "Profile 2": { "name": "Guest", "user_name": "" },
+                "Profile 3": { "name": "Guest" },
+                "Profile 4": { "name": "Side", "user_name": "side@home.example" }
+            }}
+        }"#;
+        let names: Vec<_> = parse_chromium_local_state(json)
+            .into_iter()
+            .map(|p| p.name)
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "Sam, sam@work.example",
+                "Sam, sam@home.example",
+                "Guest, Profile 2",
+                "Guest, Profile 3",
+                "Side",
             ]
         );
     }

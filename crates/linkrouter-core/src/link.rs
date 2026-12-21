@@ -5,9 +5,10 @@ use url::Url;
 
 /// A link that is safe to hand to a browser.
 ///
-/// Only `http` and `https` links are accepted. Anything else (`javascript:`,
-/// `file:`, a stray command-line flag) is rejected, so a crafted argument can
-/// never be passed to a browser as an option.
+/// Only `http` and `https` links are accepted, plus local `.htm` and `.html`
+/// files given as a path (see [`Link::from_arg`]). Anything else
+/// (`javascript:`, `file:` links, a stray command-line flag) is rejected, so a
+/// crafted argument can never be passed to a browser as an option.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Link {
     url: String,
@@ -26,7 +27,32 @@ pub enum LinkError {
     NoHost,
 }
 
+/// Shown as the host of a local HTML file.
+const LOCAL_FILE_HOST: &str = "local file";
+
 impl Link {
+    /// Reads what the OS passed on the command line: a web link, or the full
+    /// path of an `.htm` or `.html` file the person opened.
+    pub fn from_arg(raw: &str) -> Result<Self, LinkError> {
+        let path = raw.trim().trim_matches('"').trim();
+        if is_html_path(path) {
+            Self::from_html_path(path)
+        } else {
+            Self::parse(raw)
+        }
+    }
+
+    fn from_html_path(path: &str) -> Result<Self, LinkError> {
+        let invalid = |e: url::ParseError| LinkError::Invalid(e.to_string());
+        let mut url = Url::parse("file:///").map_err(invalid)?;
+        // `set_path` escapes everything a path needs except `%` itself.
+        url.set_path(&path.replace('%', "%25").replace('\\', "/"));
+        Ok(Self {
+            url: url.into(),
+            host: LOCAL_FILE_HOST.to_string(),
+        })
+    }
+
     /// Parses a link as passed on the command line by the OS.
     ///
     /// Surrounding whitespace and quotes are removed, since some apps pass
@@ -65,6 +91,18 @@ impl Link {
     pub fn domain(&self) -> &str {
         self.host.strip_prefix("www.").unwrap_or(&self.host)
     }
+}
+
+/// Whether `path` is a full Windows path, such as `C:\page.html`, of an HTML
+/// file. Network paths are not accepted.
+fn is_html_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    let absolute = bytes.len() > 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/');
+    let lower = path.to_ascii_lowercase();
+    absolute && (lower.ends_with(".htm") || lower.ends_with(".html"))
 }
 
 /// Picks the link out of the process arguments (without the program name).
@@ -121,6 +159,21 @@ mod tests {
     fn domain_drops_www() {
         let link = Link::parse("https://www.example.com/").unwrap();
         assert_eq!(link.domain(), "example.com");
+    }
+
+    #[test]
+    fn accepts_local_html_files_by_path_only() {
+        let link = Link::from_arg(r#""C:\My Docs\50% #1.HTML""#).unwrap();
+        assert_eq!(link.as_str(), "file:///C:/My%20Docs/50%25%20%231.HTML");
+        assert_eq!(link.host(), "local file");
+
+        assert!(Link::from_arg(r"C:\Windows\notepad.exe").is_err());
+        assert!(Link::from_arg(r"\\server\share\page.html").is_err());
+        assert!(Link::from_arg("file:///C:/page.html").is_err());
+        assert_eq!(
+            Link::from_arg("https://example.com/page.html"),
+            Link::parse("https://example.com/page.html")
+        );
     }
 
     #[test]

@@ -13,6 +13,10 @@ pub struct SourceApp {
     /// Full path of the executable, when the OS lets us read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exe_path: Option<String>,
+    /// True when the app is a guess: Windows did not say which app opened
+    /// the link, so this is the app that was in front at that moment.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub guessed: bool,
 }
 
 impl SourceApp {
@@ -32,6 +36,7 @@ impl SourceApp {
             exe_name,
             display_name,
             exe_path: Some(path.to_string()),
+            guessed: false,
         }
     }
 }

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A link comes in at the bottom and leaves on the route you picked.
+       The other route stays faint. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#5B8BFF"/>
+      <stop offset="1" stop-color="#2A4FDB"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#plate)"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="var(--stroke, 46)">
+    <g opacity="var(--faint, .45)">
+      <path d="M256 316C256 236 146 262 146 170"/>
+      <circle cx="146" cy="142" r="22" fill="#fff"/>
+    </g>
+    <path d="M256 400V316C256 236 366 262 366 170V124"/>
+    <path d="M304 178L366 116L428 178"/>
+    <circle cx="256" cy="400" r="24" fill="#fff"/>
+  </g>
+</svg>

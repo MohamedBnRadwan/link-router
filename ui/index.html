@@ -17,22 +17,30 @@
       <section class="from" data-slot="from">
         <span class="from-icon" data-slot="from-icon" aria-hidden="true"></span>
         <div class="from-text">
-          <span class="from-label">You clicked this link in</span>
+          <span class="from-label" data-slot="from-label">You clicked this link in</span>
           <strong class="from-name" data-slot="from-name"></strong>
         </div>
         <span class="from-exe" data-slot="from-exe"></span>
       </section>
-      <section class="link-card">
-        <div class="link-text">
+      <section class="link-card" data-slot="link-card">
+        <div class="link-top">
           <div class="host" data-slot="host"></div>
-          <div class="url" data-slot="url"></div>
+          <button type="button" class="ghost small" data-action="copy">Copy</button>
         </div>
-        <button type="button" class="ghost small" data-action="copy">Copy</button>
+        <div class="link-rest" data-slot="rest" tabindex="0" aria-label="Rest of the link">
+          <div class="path" data-slot="path"></div>
+          <dl class="params" data-slot="params"></dl>
+        </div>
+        <ul class="findings" data-slot="findings"></ul>
       </section>
       <ul class="browsers" data-slot="browsers"></ul>
       <p class="empty" data-slot="empty" hidden>
         No browsers were found. Install a browser, then open the link again.
       </p>
+      <label class="remember" data-slot="remember-row">
+        <input type="checkbox" class="switch" data-slot="remember" />
+        <span>Always open <strong data-slot="remember-site"></strong> in the browser I pick</span>
+      </label>
       <footer class="decline">
         <span class="decline-label">Not opening it?</span>
         <div class="decline-buttons">
@@ -40,7 +48,7 @@
           <button type="button" class="ghost" data-reason="changed_mind">Changed my mind</button>
           <button type="button" class="ghost warn" data-reason="did_not_click">I didn’t click this</button>
         </div>
-        <p class="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to close.</p>
+        <p class="hint" data-slot="hint">Press <kbd>1</kbd>–<kbd>9</kbd> to pick a browser, <kbd>Esc</kbd> to close.</p>
       </footer>
     </template>
 
@@ -68,16 +76,45 @@
           <button type="button" data-action="settings">Open Settings</button>
         </div>
       </section>
+      <section class="step">
+        <label class="step-text" for="autostart">
+          <strong>Start with Windows</strong>
+          <span>Shows a tray icon after you sign in. Links work without it.</span>
+        </label>
+        <input type="checkbox" class="switch" id="autostart" data-slot="autostart" />
+        <button type="button" class="ghost" data-action="startup-settings">Open Settings</button>
+      </section>
       <section>
         <h2>Browsers found</h2>
         <ul class="found" data-slot="found"></ul>
       </section>
+      <section data-slot="rules-section">
+        <h2>Remembered sites</h2>
+        <ul class="found" data-slot="rules"></ul>
+      </section>
       <p class="privacy" data-slot="privacy"></p>
       <footer class="setup-foot">
         <button type="button" class="ghost small" data-action="help">How to use</button>
+        <button type="button" class="ghost small" data-action="terms">Terms</button>
         <span class="spacer"></span>
         <button type="button" class="ghost small" data-action="unregister">Unregister</button>
         <button type="button" class="ghost small" data-action="close">Close</button>
+      </footer>
+    </template>
+
+    <template id="terms-view">
+      <header class="head brand">
+        <img src="icon.png" alt="" width="40" height="40" />
+        <div>
+          <h1>Terms and privacy</h1>
+          <p class="source" data-slot="terms-intro"></p>
+        </div>
+      </header>
+      <div class="help"><section class="terms" data-slot="terms" tabindex="0"></section></div>
+      <footer class="setup-foot">
+        <button type="button" class="ghost" data-action="decline-terms">Close</button>
+        <button type="button" data-action="accept-terms">I agree</button>
+        <button type="button" data-action="back">Back</button>
       </footer>
     </template>
 
@@ -93,9 +130,9 @@
         <section>
           <h2>Set it up once</h2>
           <ol>
-            <li>On the setup screen, click <strong>Register</strong>.</li>
-            <li>Click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
-            <li>Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
+            <li data-only="unpackaged">On the setup screen, click <strong>Register</strong>.</li>
+            <li>On the setup screen, click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
+            <li data-only="unpackaged">Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
           </ol>
         </section>
         <section>
@@ -109,8 +146,14 @@
           <ul>
             <li>Click a browser, or press its number <kbd>1</kbd>–<kbd>9</kbd>.</li>
             <li>Each browser profile, such as Chrome (Work) or Chrome (Personal), has its own row.</li>
+            <li>Tick <strong>Always open … in the browser I pick</strong> to skip the picker for that site from then on. To undo it, open LinkRouter and remove the site under <strong>Remembered sites</strong>.</li>
             <li><strong>Copy</strong> puts the link on your clipboard without opening it.</li>
           </ul>
+        </section>
+        <section>
+          <h2>Is this link safe?</h2>
+          <p>The part of the address in bold says who runs the site. LinkRouter warns you about tricks such as <strong>rnicrosoft.com</strong> posing as microsoft.com, and about links that aren’t encrypted.</p>
+          <p>It checks the address on this PC only, so it can’t tell whether the page itself is safe. No warning isn’t a guarantee.</p>
         </section>
         <section>
           <h2>Don’t want to open it?</h2>
@@ -127,11 +170,12 @@
         </section>
         <section>
           <h2>Undo</h2>
-          <p>Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+          <p data-only="unpackaged">Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+          <p data-only="packaged">Pick another default browser in Windows Settings, then uninstall LinkRouter. Uninstalling also deletes your history.</p>
         </section>
         <section>
           <h2>Coming next</h2>
-          <p>Rules such as “links from Teams open in Edge (Work)”, a “remember this” option in the picker, and private insights from your history.</p>
+          <p>Rules such as “links from Teams open in Edge (Work)”, and private insights from your history.</p>
         </section>
       </div>
       <footer class="setup-foot">

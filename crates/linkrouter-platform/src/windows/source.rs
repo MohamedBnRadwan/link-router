@@ -4,6 +4,10 @@
 //! LinkRouter) as a child of that app. So the source app is our parent
 //! process. Some apps go through a helper such as `cmd.exe /c start`, so
 //! helpers like that are skipped and their parent is used instead.
+//!
+//! The packaged (MSIX) version is often started by a Windows service rather
+//! than by the app itself. The app in front at that moment is then the best
+//! guess, and is marked as one.
 
 use std::collections::HashMap;
 use std::mem::{size_of, zeroed};
@@ -20,7 +24,9 @@ use windows_sys::Win32::System::Threading::{
     GetCurrentProcessId, GetProcessTimes, OpenProcess, QueryFullProcessImageNameW,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
+use super::package::package_family_name;
 use super::wide::{from_wide, to_wide};
 
 /// Launch helpers that stand between the real app and LinkRouter.
@@ -33,11 +39,46 @@ const HELPERS: &[&str] = &[
     "openwith.exe",
 ];
 
+/// Windows services that start packaged apps on behalf of the real app.
+const BROKERS: &[&str] = &["svchost.exe", "sihost.exe", "runtimebroker.exe"];
+
 /// How far up the process tree to look past helpers.
 const MAX_DEPTH: usize = 4;
 
 pub fn detect_source_app() -> Option<SourceApp> {
     let parents = snapshot_parents()?;
+    let from_parent = parent_app(&parents);
+    if package_family_name().is_none() {
+        return from_parent;
+    }
+    from_parent
+        .filter(|app| !BROKERS.iter().any(|b| app.exe_name.eq_ignore_ascii_case(b)))
+        .or_else(|| foreground_app(&parents))
+}
+
+/// The app whose window is in front, marked as a guess.
+fn foreground_app(parents: &HashMap<u32, (u32, String)>) -> Option<SourceApp> {
+    let mut pid = 0;
+    // SAFETY: a null window is allowed and leaves pid at 0.
+    let own_pid = unsafe {
+        GetWindowThreadProcessId(GetForegroundWindow(), &mut pid);
+        GetCurrentProcessId()
+    };
+    if pid == 0 || pid == own_pid {
+        return None;
+    }
+    let (_, exe) = parents.get(&pid)?;
+    // Store apps share this host process, so it says nothing about the app.
+    if exe.eq_ignore_ascii_case("applicationframehost.exe") {
+        return None;
+    }
+    Some(SourceApp {
+        guessed: true,
+        ..describe(pid, exe)
+    })
+}
+
+fn parent_app(parents: &HashMap<u32, (u32, String)>) -> Option<SourceApp> {
     // SAFETY: no preconditions.
     let mut child = unsafe { GetCurrentProcessId() };
     let mut child_start = process_start_time(child);
@@ -151,6 +192,7 @@ fn describe(pid: u32, exe_name: &str) -> SourceApp {
                 .map_or(exe_name, |(stem, _)| stem)
                 .to_string(),
             exe_path: None,
+            guessed: false,
         },
     }
 }

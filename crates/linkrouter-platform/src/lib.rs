@@ -53,14 +53,27 @@ pub fn app_icon_data_url(exe_path: &str) -> Option<String> {
     imp::app_icon_data_url(exe_path)
 }
 
+/// The package family name when LinkRouter runs from an MSIX package (the
+/// Microsoft Store version), otherwise `None`.
+pub fn package_family_name() -> Option<&'static str> {
+    imp::package_family_name()
+}
+
+/// Starts a browser. LinkRouter does not wait for it.
+pub fn launch(exe: &str, args: &[String]) -> std::io::Result<()> {
+    imp::launch(exe, args)
+}
+
 /// Registers LinkRouter as a browser for the current user. No admin rights
-/// are needed. The person still has to choose it as the default browser in
+/// are needed. Does nothing in the packaged version, which Windows registers
+/// when it is installed. The person still has to choose it as the default browser in
 /// the OS settings.
 pub fn register(exe_path: &str) -> Result<(), PlatformError> {
     imp::register(exe_path)
 }
 
-/// Removes everything [`register`] added.
+/// Removes everything [`register`] added. Fails in the packaged version,
+/// which Windows unregisters when it is uninstalled.
 pub fn unregister() -> Result<(), PlatformError> {
     imp::unregister()
 }
@@ -72,4 +85,19 @@ pub fn registration_status() -> RegistrationStatus {
 /// Opens the OS page where the person picks their default browser.
 pub fn open_default_apps_settings() -> Result<(), PlatformError> {
     imp::open_default_apps_settings()
+}
+
+/// Opens the OS page that lists the apps that start with Windows.
+pub fn open_startup_settings() -> Result<(), PlatformError> {
+    imp::open_startup_settings()
+}
+
+/// Whether LinkRouter starts with Windows. Only for the unpackaged version.
+pub fn autostart_enabled() -> bool {
+    imp::autostart_enabled()
+}
+
+/// Turns starting with Windows on or off. Only for the unpackaged version.
+pub fn set_autostart(exe_path: &str, enabled: bool) -> Result<(), PlatformError> {
+    imp::set_autostart(exe_path, enabled)
 }

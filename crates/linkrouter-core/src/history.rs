@@ -47,6 +47,9 @@ pub enum Decision {
     Opened {
         browser_id: String,
         browser_name: String,
+        /// Opened by a remembered choice, without showing the picker.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        by_rule: bool,
     },
     Cancelled {
         reason: CancelReason,
@@ -159,6 +162,7 @@ mod tests {
         let opened = entry(Decision::Opened {
             browser_id: "firefox".into(),
             browser_name: "Firefox".into(),
+            by_rule: false,
         });
         let cancelled = entry(Decision::Cancelled {
             reason: CancelReason::DidNotClick,

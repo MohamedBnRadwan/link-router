@@ -6,14 +6,21 @@
 //! the app that opened a link) live in `linkrouter-platform`.
 
 pub mod browser;
+pub mod cmdline;
 pub mod history;
 pub mod icon;
 pub mod link;
 pub mod paths;
 pub mod profiles;
+pub mod rules;
+pub mod safety;
 pub mod source;
+pub mod terms;
 
 pub use browser::{BrowserFamily, BrowserTarget};
 pub use history::{CancelReason, Decision, HistoryEntry, HistoryStore};
 pub use link::{Link, LinkError};
+pub use rules::RuleStore;
+pub use safety::LinkCheck;
 pub use source::SourceApp;
+pub use terms::TermsStore;
