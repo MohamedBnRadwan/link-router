@@ -38,11 +38,9 @@ pub fn handle_event(app: &AppHandle, event: &RunEvent) {
         RunEvent::Opened { urls } => {
             // Only known while the event is being handled.
             let source = linkrouter_platform::detect_source_app();
-            for url in urls {
-                let (raw, source) = (url.to_string(), source.clone());
-                // The first link can come before the app is ready for windows.
-                on_main_thread(app, Duration::ZERO, move |app| receive(app, raw, source));
-            }
+            let links: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
+            // Links can come before the app is ready for windows.
+            on_main_thread(app, Duration::ZERO, move |app| receive(app, links, source));
         }
         _ => {}
     }
@@ -64,12 +62,20 @@ pub fn handle_tray_event(event: &RunEvent) {
     }
 }
 
-fn receive(app: &AppHandle, raw: String, source: Option<SourceApp>) {
-    if app.try_state::<AppState>().is_some() {
-        hand_over(&raw, source.as_ref());
-        return;
+fn receive(app: &AppHandle, links: Vec<String>, source: Option<SourceApp>) {
+    let mut links = links.into_iter();
+    let own = match app.try_state::<AppState>() {
+        Some(_) => None,
+        None => links.next(),
+    };
+    // Before handling its own link, because a rule for that one ends the app.
+    for link in links {
+        hand_over(&link, source.as_ref());
     }
-    let state = AppState::new(Some(raw), source);
+    let Some(own) = own else {
+        return;
+    };
+    let state = AppState::new(Some(own), source);
     if state.decide_by_rule() {
         app.exit(0);
     } else {
