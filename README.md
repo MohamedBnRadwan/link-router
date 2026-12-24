@@ -119,9 +119,9 @@ doesn't work, and say which system you use.
 
 | Your system | Download |
 | --- | --- |
-| Ubuntu, Debian and others with `.deb` packages | [linkrouter-linux-x64.deb](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-linux-x64.deb) |
-| Fedora, openSUSE and others with `.rpm` packages | [linkrouter-linux-x64.rpm](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-linux-x64.rpm) |
-| macOS 12 or later, Intel or Apple silicon | [linkrouter-macos.dmg](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-macos.dmg) |
+| Ubuntu, Debian and others with `.deb` packages | [linkrouter-linux-x64.deb](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-2/linkrouter-linux-x64.deb) |
+| Fedora, openSUSE and others with `.rpm` packages | [linkrouter-linux-x64.rpm](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-2/linkrouter-linux-x64.rpm) |
+| macOS 12 or later, Intel or Apple silicon | [linkrouter-macos.dmg](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-2/linkrouter-macos.dmg) |
 
 The Linux packages are for 64-bit Intel and AMD computers, with Ubuntu 22.04,
 Debian 12 or anything newer.
@@ -279,7 +279,7 @@ match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 
 The Linux and macOS packages are built with `npx @tauri-apps/cli@2 build` in
-`src-tauri`. To publish a new beta of them, change `beta-1` to the next number
+`src-tauri`. To publish a new beta of them, change `beta-2` to the next number
 here and in `scripts/build-site.mjs`, then push a tag with that name before the
 website goes out. The Beta workflow tries the app on a Mac and publishes a
 pre-release, which Windows users aren't offered.

@@ -47,19 +47,22 @@ const FROM = {
   Mail: ["calendar.example.com", "/invite/42"],
   Docs: ["wikipedia.org", "/wiki/Railroad_switch"],
 };
-let ready = false, touched = false, picked = -1, queued = -1, demo = 0;
+let ready = false, flat = false, touched = false, picked = -1, queued = -1, demo = 0;
 const setReady = (yes) => { ready = yes; desk.classList.toggle("ready", yes); };
 
 function choose(key, byHand = true) {
   if (byHand) touched = true;
   clearTimeout(demo);
-  if (!yard) return;
-  // Picked while the last link is still running: use it for the next one.
+  // Picked while the scene loads or the last link is still running: use it for
+  // the next one.
   if (!ready) { queued = key; return; }
   picked = key;
-  if (!yard.pick(key)) return;
-  if (!still) setReady(false);
+  if (!flat) {
+    if (!yard.pick(key)) return;
+    if (!still) setReady(false);
+  }
   choices.forEach((b, i) => b.classList.toggle("picked", i === key));
+  if (flat) onArrived(key);
 }
 choices.forEach((button, i) => button.addEventListener("click", () => choose(i)));
 
@@ -163,8 +166,13 @@ async function start() {
   });
 }
 
-// Without WebGL the page keeps its plain blue background.
+// Without WebGL the page keeps its plain blue background, and the demo only
+// says where the link went.
 start().catch((error) => {
   console.warn("The 3D scene is off:", error.message);
   root.classList.add("flat");
+  flat = true;
+  says.textContent = "Try it. Press a key and see where the link goes.";
+  setReady(true);
+  if (queued >= 0) choose(queued);
 });

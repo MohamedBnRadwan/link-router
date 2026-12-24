@@ -51,15 +51,24 @@ stopped() { ! pgrep -x linkrouter; }
 # Whether LinkRouter shows a window, not counting small helper windows.
 window_shown() { "$shots/windows" LinkRouter; }
 
+# Whether that window is clear of the menu bar and the Dock.
+window_fits() { "$shots/windows" LinkRouter fits; }
+
 cat > "$shots/windows.swift" <<'SWIFT'
-import CoreGraphics
-import Foundation
+import AppKit
+
+let screen = NSScreen.screens[0]
+let top = screen.frame.maxY - screen.visibleFrame.maxY
+let bottom = screen.frame.maxY - screen.visibleFrame.minY
+let mustFit = CommandLine.arguments.count > 2
 
 let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
 let shown = windows.contains { window in
     let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
+    let y = bounds["Y", default: 0], height = bounds["Height", default: 0]
     return window[kCGWindowOwnerName as String] as? String == CommandLine.arguments[1]
-        && bounds["Height", default: 0] > 200
+        && height > 200
+        && (!mustFit || (y >= top && y + height <= bottom))
 }
 exit(shown ? 0 : 1)
 SWIFT
@@ -85,6 +94,7 @@ wait_for stopped || fail "LinkRouter still runs after a rule"
 echo "The picker"
 open -a "$app" https://example.net/pick
 wait_for window_shown || fail "the picker did not appear"
+wait_for window_fits || fail "the picker is partly behind the Dock"
 sleep 2
 screencapture -x "$shots/picker.png"
 pkill -x linkrouter
@@ -93,6 +103,7 @@ wait_for stopped || fail "the picker did not close"
 echo "The setup screen"
 open -a "$app"
 wait_for window_shown || fail "the setup screen did not appear"
+wait_for window_fits || fail "the setup screen is partly behind the Dock"
 sleep 2
 screencapture -x "$shots/setup.png"
 pkill -x linkrouter

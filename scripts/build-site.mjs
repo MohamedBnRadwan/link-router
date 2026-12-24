@@ -12,7 +12,7 @@ const SITE_URL = "https://mohamedbnradwan.github.io/link-router/";
 const REPO = "https://github.com/MohamedBnRadwan/link-router";
 // Where the Linux and macOS downloads are. Publish that beta before the website,
 // or its buttons lead nowhere.
-const BETA = `${REPO}/releases/download/beta-1`;
+const BETA = `${REPO}/releases/download/beta-2`;
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(repo, "target/site");

@@ -31,7 +31,8 @@ use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{
-    AppHandle, LogicalSize, Manager, State, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, LogicalPosition, LogicalSize, Manager, State, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 
 /// Shown before registering, and by the installer.
@@ -44,6 +45,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Label of the "Rules and sites" window.
 const RULES_WINDOW: &str = "rules";
+/// Room for the title bar, which a window's height doesn't include.
+const TITLE_BAR: f64 = 40.0;
 
 /// How many blocked links the "Rules and sites" window lists.
 const BLOCKED_LINKS_SHOWN: usize = 20;
@@ -394,7 +397,10 @@ fn unblock_app(state: State<'_, AppState>, exe_name: String) -> Result<SavedRule
 /// right size without flashing.
 #[tauri::command]
 fn show_window(window: WebviewWindow, height: f64) -> Result<(), String> {
-    let height = height.clamp(240.0, 760.0);
+    // Small screens have less room, and the buttons are at the bottom.
+    let area = work_area(&window).map_err(|e| e.to_string())?;
+    let room = area.map_or(760.0, |(_, size)| (size.height - TITLE_BAR).min(760.0));
+    let height = height.clamp(240.0, room.max(240.0));
     let width = if window.label() == RULES_WINDOW {
         540.0
     } else {
@@ -406,33 +412,49 @@ fn show_window(window: WebviewWindow, height: f64) -> Result<(), String> {
     }
     window
         .set_size(LogicalSize::new(width, height))
-        .and_then(|_| center(&window, width, height))
+        .and_then(|_| center(&window, area, width, height))
         .and_then(|_| window.show())
         .and_then(|_| window.set_focus())
         .map_err(|e| e.to_string())
 }
 
-#[cfg(not(target_os = "linux"))]
-fn center(window: &WebviewWindow, _width: f64, _height: f64) -> tauri::Result<()> {
+/// The part of the screen that the taskbar, Dock and panels leave free.
+type WorkArea = (LogicalPosition<f64>, LogicalSize<f64>);
+
+fn work_area(window: &WebviewWindow) -> tauri::Result<Option<WorkArea>> {
+    let monitor = window.current_monitor()?.or(window.primary_monitor()?);
+    Ok(monitor.map(|monitor| {
+        let (area, scale) = (monitor.work_area(), monitor.scale_factor());
+        (area.position.to_logical(scale), area.size.to_logical(scale))
+    }))
+}
+
+#[cfg(windows)]
+fn center(
+    window: &WebviewWindow,
+    _area: Option<WorkArea>,
+    _width: f64,
+    _height: f64,
+) -> tauri::Result<()> {
     window.center()
 }
 
-/// Linux changes the size a moment later, so `WebviewWindow::center` would
-/// still use the old one. Wayland ignores this and places windows itself.
-#[cfg(target_os = "linux")]
-fn center(window: &WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
-    let Some(monitor) = window.current_monitor()?.or(window.primary_monitor()?) else {
+/// Linux and macOS can change the size a moment later, so
+/// `WebviewWindow::center` would still use the old one. Wayland ignores this
+/// and places windows itself.
+#[cfg(not(windows))]
+fn center(
+    window: &WebviewWindow,
+    area: Option<WorkArea>,
+    width: f64,
+    height: f64,
+) -> tauri::Result<()> {
+    let Some((corner, size)) = area else {
         return Ok(());
     };
-    let scale = monitor.scale_factor();
-    let area = monitor.work_area();
-    let (corner, size) = (
-        area.position.to_logical::<f64>(scale),
-        area.size.to_logical::<f64>(scale),
-    );
-    window.set_position(tauri::LogicalPosition::new(
+    window.set_position(LogicalPosition::new(
         corner.x + (size.width - width) / 2.0,
-        corner.y + ((size.height - height) / 2.0).max(0.0),
+        corner.y + ((size.height - TITLE_BAR - height) / 2.0).max(0.0),
     ))
 }
 
