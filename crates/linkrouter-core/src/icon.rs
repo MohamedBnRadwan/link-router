@@ -4,8 +4,8 @@ use std::path::Path;
 
 use base64::Engine;
 
-/// Far more than a profile picture needs.
-const MAX_PNG_BYTES: u64 = 2 * 1024 * 1024;
+/// Far more than an icon or a profile picture needs.
+const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 
 /// Encodes straight (non-premultiplied) RGBA pixels as a PNG `data:` URL.
 ///
@@ -25,15 +25,29 @@ pub fn rgba_to_png_data_url(rgba: &[u8], width: u32, height: u32) -> Option<Stri
     png_data_url(&bytes)
 }
 
+/// Reads an icon file, PNG or SVG, as a `data:` URL.
+pub fn icon_file_data_url(path: &Path) -> Option<String> {
+    if path.extension().is_none_or(|ext| ext != "svg") {
+        return png_file_data_url(path);
+    }
+    if std::fs::metadata(path).ok()?.len() > MAX_FILE_BYTES {
+        return None;
+    }
+    // Pages show this in an <img>, where an SVG can't run scripts.
+    let encoded = base64::engine::general_purpose::STANDARD.encode(std::fs::read(path).ok()?);
+    Some(format!("data:image/svg+xml;base64,{encoded}"))
+}
+
 /// Reads a PNG file as a `data:` URL. Returns `None` if it isn't a PNG.
 pub fn png_file_data_url(path: &Path) -> Option<String> {
-    if std::fs::metadata(path).ok()?.len() > MAX_PNG_BYTES {
+    if std::fs::metadata(path).ok()?.len() > MAX_FILE_BYTES {
         return None;
     }
     png_data_url(&std::fs::read(path).ok()?)
 }
 
-fn png_data_url(png: &[u8]) -> Option<String> {
+/// Turns the bytes of a PNG file into a `data:` URL.
+pub fn png_data_url(png: &[u8]) -> Option<String> {
     if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
         return None;
     }
@@ -88,6 +102,18 @@ mod tests {
         assert_eq!(
             png_file_data_url(&path).as_deref(),
             Some("data:image/png;base64,iVBORw0KGgo=")
+        );
+    }
+
+    #[test]
+    fn reads_svg_icons() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("icon.svg");
+        assert_eq!(icon_file_data_url(&path), None);
+        std::fs::write(&path, "<svg/>").unwrap();
+        assert_eq!(
+            icon_file_data_url(&path).as_deref(),
+            Some("data:image/svg+xml;base64,PHN2Zy8+")
         );
     }
 

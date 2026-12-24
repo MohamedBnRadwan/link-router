@@ -129,6 +129,7 @@ pub fn registration_status() -> RegistrationStatus {
     RegistrationStatus {
         registered,
         is_default,
+        by_system: package_family_name().is_some(),
     }
 }
 

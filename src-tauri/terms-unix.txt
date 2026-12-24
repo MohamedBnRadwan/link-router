@@ -1,0 +1,60 @@
+LinkRouter: Terms of Use and Privacy
+
+Version 4, December 2026
+
+1. What LinkRouter does
+
+LinkRouter registers itself with your system as a web browser. When you make it
+your default browser, your system gives it the links you open. LinkRouter shows
+you a list of your browsers and opens the link in the one you pick.
+
+2. Your privacy
+
+LinkRouter keeps a history on this computer. For each link it saves the address,
+the time, the app the link seems to come from, and what you chose. It also
+reads the names, account emails and pictures of your browser profiles so it can
+list them. It does not save the pictures anywhere, and it saves the emails only
+as part of the browser name in the history.
+
+LinkRouter does not send your history, your links or anything else to its
+developer or to anyone else. It has no accounts, ads or tracking. When you pick
+a browser, that browser opens the link under its own terms and privacy policy.
+
+LinkRouter goes online only when you press "Check for updates". It then asks
+GitHub for the newest version number. The request says that it comes from
+LinkRouter. Like any website, GitHub also sees your IP address. Nothing about
+you, your links or your history is sent.
+
+WebKit, a part of your system, draws LinkRouter's windows.
+
+If you ask LinkRouter to always open a site, page or link in one browser, or to
+block a site or an app, it saves that choice on this computer too. You can change or remove it
+under "Rules and sites" on the setup screen.
+
+You can delete the history file at any time. The setup screen shows where it
+is.
+
+3. License
+
+LinkRouter is free, open source software under the MIT License. The full
+license is in the LICENSE file at
+https://github.com/MohamedBnRadwan/link-router
+
+4. No warranty
+
+LinkRouter is provided "as is", without warranty of any kind. To the extent
+the law allows, its developer is not liable for any damage that comes from
+using it. LinkRouter warns you about some misleading addresses, but it cannot
+tell whether a site is safe, and the lack of a warning is not a promise. You are
+responsible for the links you open.
+
+5. Stopping
+
+You can stop using LinkRouter at any time by choosing another default browser
+in your system's settings and uninstalling LinkRouter.
+
+6. Changes and contact
+
+If these terms change, LinkRouter asks you to accept the new version. For
+questions, open an issue at
+https://github.com/MohamedBnRadwan/link-router/issues

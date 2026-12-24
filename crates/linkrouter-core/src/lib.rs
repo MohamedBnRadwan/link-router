@@ -7,6 +7,7 @@
 
 pub mod browser;
 pub mod cmdline;
+pub mod desktop_entry;
 pub mod history;
 pub mod icon;
 pub mod link;

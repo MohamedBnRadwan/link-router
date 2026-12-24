@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "licenseFile": "terms-unix.txt",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linkrouter.desktop.hbs",
+        "depends": ["xdg-utils"],
+        "recommends": ["curl"]
+      },
+      "rpm": {
+        "desktopTemplate": "linkrouter.desktop.hbs",
+        "depends": ["xdg-utils"],
+        "recommends": ["curl"]
+      }
+    }
+  }
+}
