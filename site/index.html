@@ -10,66 +10,154 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{SITE_URL}">
     <meta property="og:image" content="{SITE_URL}images/banner.png">
+    <meta name="theme-color" content="#122a94">
     <link rel="canonical" href="{SITE_URL}">
     <link rel="icon" href="images/icon.png">
+    <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
-    <script src="address.js" defer></script>
+    <script src="site.js" type="module"></script>
   </head>
-  <body>
-    <div class="field">
-      {HEADER}
-      <main class="hero wrap">
-        <div class="hero-text">
-          <h1>Every link in the right browser</h1>
-          <p>Click a link in any app and LinkRouter asks where to open it: work profile, personal profile, another browser, or nowhere at all.</p>
-          <a class="button" href="https://apps.microsoft.com/detail/9NC9HHRCLQ75">Get it from the Microsoft Store</a>
-          <p class="note">Free and open source. For Windows 10 and 11. Or <a href="{REPO}/releases/latest">download the installer</a> from GitHub.</p>
+  <body class="home">
+    <canvas id="yard" aria-hidden="true"></canvas>
+    {HEADER}
+    <main>
+      <section class="hero" id="hero" data-station>
+        <div class="wrap">
+          <div class="hero-text">
+            <h1>Every link in the right browser</h1>
+            <p>Click a link in any app and LinkRouter asks where to open it: work profile, personal profile, another browser, or nowhere at all.</p>
+            <a class="button" href="https://apps.microsoft.com/detail/9NC9HHRCLQ75">Get it from the Microsoft Store</a>
+            <p class="note">Free and open source. For Windows 10 and 11. Or <a href="{REPO}/releases/latest">download the installer</a> from GitHub.</p>
+            <p class="note betas">New, in beta:&ensp;<a href="#beta">LinkRouter for Linux</a> <a href="#beta">LinkRouter for macOS</a></p>
+          </div>
+          <div class="desk" id="desk">
+            <div class="desk-link">
+              <p>You clicked this link in <span id="desk-app">Chat</span></p>
+              <p class="desk-address"><strong id="desk-site">github.com</strong><span id="desk-path">/link-router/pulls</span></p>
+            </div>
+            <div class="desk-keys" role="group" aria-label="Try it: open the link in">
+              <button type="button" data-done="Opened in Chrome, Personal."><kbd>1</kbd><span>Chrome <small>Personal</small></span></button>
+              <button type="button" data-done="Opened in Chrome, Work."><kbd>2</kbd><span>Chrome <small>Work</small></span></button>
+              <button type="button" data-done="Opened in Edge."><kbd>3</kbd><span>Edge <small>Personal</small></span></button>
+              <button type="button" data-done="Opened in Firefox."><kbd>4</kbd><span>Firefox <small>Default</small></span></button>
+              <button type="button" data-done="The link was not opened."><kbd>Esc</kbd><span>Don’t open</span></button>
+            </div>
+            <p class="desk-says" id="desk-says" role="status">Try it. Press a key and watch where the link goes.</p>
+          </div>
         </div>
-        <img class="window" src="images/picker.png" width="440" height="690" alt="The LinkRouter picker: a github.com link clicked in Slack, with Brave, two Chrome profiles, Edge and Firefox to choose from.">
-      </main>
-    </div>
+      </section>
 
-    <section class="reader wrap" aria-labelledby="reader-title">
-      <h2 id="reader-title">Read the address the way it really is</h2>
-      <p class="lead">The end of the name says who runs a site. LinkRouter puts that part in bold and warns you when something pretends to be it. Try these:</p>
-      <div class="samples" role="group" aria-label="Sample links">
-        <button type="button" aria-pressed="true" data-before="login." data-site="rnicrosoft.com" data-after="/verify" data-level="danger" data-says="This looks like Microsoft, but it isn’t. An r and an n are standing in for the m.">login.rnicrosoft.com</button>
-        <button type="button" aria-pressed="false" data-before="microsoft.com@" data-site="example.net" data-after="/invoice" data-level="danger" data-says="The text before the @ is there to mislead you. This link really goes to example.net.">microsoft.com@example.net</button>
-        <button type="button" aria-pressed="false" data-before="paypal.com." data-site="example.net" data-after="/confirm" data-level="danger" data-says="This contains paypal.com, but it really goes to example.net.">paypal.com.example.net</button>
-        <button type="button" aria-pressed="false" data-before="login." data-site="microsoftonline.com" data-after="/" data-level="ok" data-says="This domain belongs to Microsoft.">login.microsoftonline.com</button>
+      <section class="stop" data-station aria-labelledby="address-title">
+        <div class="wrap">
+          <div class="copy wide">
+            <h2 id="address-title">Read the address the way it really is</h2>
+            <p>The end of the name says who runs a site. LinkRouter puts that part in bold and warns you when something pretends to be it. Try these:</p>
+            <div class="samples" role="group" aria-label="Sample links">
+              <button type="button" aria-pressed="true" data-before="login." data-site="rnicrosoft.com" data-after="/verify" data-level="danger" data-says="This looks like Microsoft, but it isn’t. An r and an n are standing in for the m.">login.rnicrosoft.com</button>
+              <button type="button" aria-pressed="false" data-before="microsoft.com@" data-site="example.net" data-after="/invoice" data-level="danger" data-says="The text before the @ is there to mislead you. This link really goes to example.net.">microsoft.com@example.net</button>
+              <button type="button" aria-pressed="false" data-before="paypal.com." data-site="example.net" data-after="/confirm" data-level="danger" data-says="This contains paypal.com, but it really goes to example.net.">paypal.com.example.net</button>
+              <button type="button" aria-pressed="false" data-before="login." data-site="microsoftonline.com" data-after="/" data-level="ok" data-says="This domain belongs to Microsoft.">login.microsoftonline.com</button>
+            </div>
+            <div class="address danger" id="address" aria-live="polite">
+              <p class="address-text"><span data-part="before">login.</span><strong data-part="site">rnicrosoft.com</strong><span data-part="after">/verify</span></p>
+              <p class="address-says" data-part="says">This looks like Microsoft, but it isn’t. An r and an n are standing in for the m.</p>
+            </div>
+            <p class="limit">The check runs on your PC and looks only at the address. It can’t tell whether the page itself is safe, so no warning isn’t a guarantee.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop right" data-station aria-labelledby="profiles-title">
+        <div class="wrap">
+          <div class="copy">
+            <h2 id="profiles-title">Every profile gets its own key</h2>
+            <p>Chrome (Work) and Chrome (Personal) are separate choices. So are Edge, Brave, Vivaldi and Firefox profiles. Press <kbd>1</kbd> to <kbd>9</kbd> to open the link, or <kbd>Esc</kbd> to drop it.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop" data-station aria-labelledby="remember-title">
+        <div class="wrap">
+          <div class="copy">
+            <h2 id="remember-title">Decide once, and it remembers</h2>
+            <p>Always open a whole site, one page or one exact link in the browser you chose. Those links stop asking. Remove the rule whenever you like.</p>
+            <label class="rule"><input type="checkbox" id="remember" checked><span>Always open <strong>github.com</strong> in Chrome, Work</span></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop right" data-station aria-labelledby="decline-title">
+        <div class="wrap">
+          <div class="copy">
+            <h2 id="decline-title">You can say no</h2>
+            <p>The picker names the app that opened the link, such as Slack or Teams, when Windows can tell. If an app opened it by itself, press “I didn’t click this”, then block that app or site.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop" data-station aria-labelledby="private-title">
+        <div class="wrap">
+          <div class="copy">
+            <h2 id="private-title">All of it stays on your PC</h2>
+            <p>Your link history is a file on your computer. There are no accounts, ads or tracking, and your links are never sent anywhere. <a href="privacy.html">Read the privacy policy</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="day" id="day">
+        <section class="window-tour wrap" aria-labelledby="window-title">
+          <h2 id="window-title">One small window does the asking</h2>
+          <div class="tour">
+            <img src="images/picker.png" width="880" height="1440" loading="lazy" alt="The LinkRouter picker: a github.com link clicked in Slack, with three Chrome profiles and two Edge profiles to choose from.">
+            <ul>
+              <li style="--at: 11.5%"><strong>Where it came from</strong> The app you clicked the link in.</li>
+              <li style="--at: 25%"><strong>Where it goes</strong> The real site in bold, and whether the name can be trusted.</li>
+              <li style="--at: 47%"><strong>Where to open it</strong> One row and one number key for each browser profile.</li>
+              <li style="--at: 79%"><strong>Whether to ask again</strong> Tick it to make a rule for the site, page or link.</li>
+              <li style="--at: 95.4%"><strong>A way out</strong> Close the window, or say you didn’t click the link.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="setup wrap" id="setup" aria-labelledby="setup-title">
+          <div>
+            <h2 id="setup-title">Set it up once</h2>
+            <ol>
+              <li><strong>Get LinkRouter.</strong> Install it from the <a href="https://apps.microsoft.com/detail/9NC9HHRCLQ75">Microsoft Store</a>, then open it from the Start menu. The installer from the <a href="{REPO}/releases/latest">latest release</a> works too, but it isn’t signed yet, so Windows may ask you to confirm.</li>
+              <li><strong>Accept the terms.</strong> The installer also registers LinkRouter, so it appears in the Windows list of browsers.</li>
+              <li><strong>Make it your default browser.</strong> Click Open Settings and choose LinkRouter for HTTP and HTTPS.</li>
+            </ol>
+            <p>To stop, choose another default browser in Windows Settings and remove LinkRouter.</p>
+          </div>
+          <img src="images/setup.png" width="880" height="1520" loading="lazy" alt="The LinkRouter setup screen, with buttons to register it and to open Windows Settings.">
+        </section>
+
+        <section class="beta" id="beta" aria-labelledby="beta-title">
+          <div class="wrap">
+            <h2 id="beta-title">On Linux or a Mac? Try the beta</h2>
+            <p class="lead">These versions are new and have been tried only on test machines. If something doesn’t work, <a href="{REPO}/issues/new">tell us</a> and say which system you use.</p>
+            <div class="systems">
+              <div>
+                <h3>Linux</h3>
+                <p>For 64-bit Intel and AMD computers with Ubuntu 22.04, Debian 12, or anything newer.</p>
+                <p class="downloads">
+                  <a class="button" href="{BETA}/linkrouter-linux-x64.deb">Download .deb</a>
+                  <a class="button" href="{BETA}/linkrouter-linux-x64.rpm">Download .rpm</a>
+                </p>
+                <p>Choose .deb for Ubuntu, Debian and Mint, and .rpm for Fedora and openSUSE. Install it, open LinkRouter from your apps and click Make default.</p>
+              </div>
+              <div>
+                <h3>macOS</h3>
+                <p>For macOS 12 or later, on Intel and Apple silicon.</p>
+                <p class="downloads"><a class="button" href="{BETA}/linkrouter-macos.dmg">Download for Mac</a></p>
+                <p>Drag LinkRouter to Applications and open it. Apple hasn’t checked this beta, so macOS blocks it at first. To allow it, go to System Settings, then Privacy &amp; Security, and click Open Anyway. Then click Make default in LinkRouter.</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-      <div class="address danger" id="address" aria-live="polite">
-        <p class="address-text"><span data-part="before">login.</span><strong data-part="site">rnicrosoft.com</strong><span data-part="after">/verify</span></p>
-        <p class="address-says" data-part="says">This looks like Microsoft, but it isn’t. An r and an n are standing in for the m.</p>
-      </div>
-      <p class="limit">The check runs on your PC and looks only at the address. It can’t tell whether the page itself is safe, so no warning isn’t a guarantee.</p>
-    </section>
-
-    <section class="features wrap" aria-labelledby="features-title">
-      <h2 id="features-title">Made for people with more than one browser</h2>
-      <ul>
-        <li><img src="images/icons/profiles.svg" alt="" width="48" height="48"><div><h3>Every profile has its own row</h3><p>Chrome (Work) and Chrome (Personal) are separate choices. So are Edge, Brave, Vivaldi and Firefox profiles.</p></div></li>
-        <li><img src="images/icons/picker.svg" alt="" width="48" height="48"><div><h3>One key is enough</h3><p>Press <kbd>1</kbd> to <kbd>9</kbd> to open the link, or <kbd>Esc</kbd> to drop it.</p></div></li>
-        <li><img src="images/icons/remember.svg" alt="" width="48" height="48"><div><h3>It remembers your choice</h3><p>Always open a whole site, one page or one exact link in the browser you chose. Remove it whenever you like.</p></div></li>
-        <li><img src="images/icons/source.svg" alt="" width="48" height="48"><div><h3>You see where a link came from</h3><p>The picker names the app that opened the link, such as Slack or Teams, when Windows can tell.</p></div></li>
-        <li><img src="images/icons/decline.svg" alt="" width="48" height="48"><div><h3>You can say no</h3><p>Press “I didn’t click this” when an app opens a link by itself, then block that app or site.</p></div></li>
-        <li><img src="images/icons/private.svg" alt="" width="48" height="48"><div><h3>Your links stay with you</h3><p>The history is a file on your PC. There are no accounts, ads or tracking. <a href="privacy.html">Read the privacy policy</a>.</p></div></li>
-      </ul>
-    </section>
-
-    <section class="setup wrap" aria-labelledby="setup-title">
-      <img class="window" src="images/setup.png" width="440" alt="The LinkRouter setup screen, with buttons to register it and to open Windows Settings.">
-      <div>
-        <h2 id="setup-title">Set it up once</h2>
-        <ol>
-          <li><strong>Get LinkRouter.</strong> Install it from the <a href="https://apps.microsoft.com/detail/9NC9HHRCLQ75">Microsoft Store</a>, then open it from the Start menu. The installer from the <a href="{REPO}/releases/latest">latest release</a> works too, but it isn’t signed yet, so Windows may ask you to confirm.</li>
-          <li><strong>Accept the terms.</strong> The installer also registers LinkRouter, so it appears in the Windows list of browsers.</li>
-          <li><strong>Make it your default browser.</strong> Click Open Settings and choose LinkRouter for HTTP and HTTPS.</li>
-        </ol>
-        <p>To stop, choose another default browser in Windows Settings and remove LinkRouter.</p>
-      </div>
-    </section>
-
+    </main>
+    <button type="button" class="pause" id="pause" hidden>Pause animation</button>
     {FOOTER}
   </body>
 </html>

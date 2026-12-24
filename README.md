@@ -7,7 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="#install-on-windows">Install</a> ·
+  <a href="#install-on-windows">Windows</a> ·
+  <a href="#install-on-linux-or-macos-beta">Linux and macOS</a> ·
   <a href="#how-to-use">How to use</a> ·
   <a href="#your-privacy">Privacy</a> ·
   <a href="#build">Build</a> ·
@@ -18,12 +19,17 @@
   <a href="https://apps.microsoft.com/detail/9NC9HHRCLQ75"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200"></a>
 </p>
 
+<p align="center">
+  <a href="#install-on-linux-or-macos-beta"><img src="docs/badges/linux.svg" alt="Get the beta for Linux" height="44"></a>
+  <a href="#install-on-linux-or-macos-beta"><img src="docs/badges/macos.svg" alt="Get the beta for macOS" height="44"></a>
+</p>
+
 LinkRouter takes the place of your default browser. When you click a link in any
 app, it shows a small picker so you can choose which browser and profile opens
 it, or decide not to open it.
 
-It is built in Rust with [Tauri](https://tauri.app). Windows is supported first;
-macOS and Linux come later.
+It is built in Rust with [Tauri](https://tauri.app). The Windows version
+comes first; the Linux and macOS versions are in beta.
 
 ## What it does
 
@@ -105,6 +111,41 @@ download.
 
 LinkRouter needs WebView2, which comes with Windows 11 and current Windows 10.
 
+## Install on Linux or macOS (beta)
+
+These versions are new and have been tried only on test machines. Please
+[report](https://github.com/MohamedBnRadwan/link-router/issues/new) anything that
+doesn't work, and say which system you use.
+
+| Your system | Download |
+| --- | --- |
+| Ubuntu, Debian and others with `.deb` packages | [linkrouter-linux-x64.deb](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-linux-x64.deb) |
+| Fedora, openSUSE and others with `.rpm` packages | [linkrouter-linux-x64.rpm](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-linux-x64.rpm) |
+| macOS 12 or later, Intel or Apple silicon | [linkrouter-macos.dmg](https://github.com/MohamedBnRadwan/link-router/releases/download/beta-1/linkrouter-macos.dmg) |
+
+The Linux packages are for 64-bit Intel and AMD computers, with Ubuntu 22.04,
+Debian 12 or anything newer.
+
+**On Linux**, install the package, open **LinkRouter** from your apps and click
+**Make default**. On Ubuntu and Debian, you can install it with
+`sudo apt install ./linkrouter-linux-x64.deb`.
+
+**On macOS**, open the `.dmg` and drag **LinkRouter** to your Applications folder.
+Apple hasn't checked this beta, so macOS blocks it the first time:
+
+1. Open LinkRouter, and close the warning.
+2. Go to *System Settings > Privacy & Security*, scroll down to the message about
+   LinkRouter and click **Open Anyway**.
+3. In LinkRouter, click **Make default**. macOS asks you to confirm.
+
+Two things work differently from Windows. Links from Flatpak and Snap apps show
+*Unknown app*, because Linux doesn't say which app opened them. **Check for
+updates** doesn't find new betas, so look on the
+[releases page](https://github.com/MohamedBnRadwan/link-router/releases).
+
+To remove LinkRouter, choose another default browser first. Then uninstall the
+package, or move the app to the Trash.
+
 ## How to use
 
 Click a link in any app, such as Teams, Slack, Outlook or a PDF reader. Windows
@@ -184,10 +225,13 @@ button, because the Store updates it.
 Your history and rules stay on this PC, in `history.jsonl` and
 `rules.json` in `%LOCALAPPDATA%\LinkRouter`. LinkRouter never sends them
 anywhere and has no telemetry. Delete the files at any time to clear them.
+On Linux they are in `~/.local/share/LinkRouter`, and on macOS in
+`~/Library/Application Support/LinkRouter`.
 
 LinkRouter goes online only when you press **Check for updates**. It then asks
 GitHub for the newest version number and sends nothing about you or your links.
-The full text is in [Terms and privacy](src-tauri/terms.txt).
+The full text is in [Terms and privacy](src-tauri/terms.txt), with
+[its own version](src-tauri/terms-unix.txt) for Linux and macOS.
 
 ### Uninstall
 
@@ -234,6 +278,12 @@ it. Then push a tag with the same version, for example
 match, builds the installers and `.exe` files for x64, x86 and ARM64, and
 attaches them to a GitHub Release. **Check for updates** finds it from there.
 
+The Linux and macOS packages are built with `npx @tauri-apps/cli@2 build` in
+`src-tauri`. To publish a new beta of them, change `beta-1` to the next number
+here and in `scripts/build-site.mjs`, then push a tag with that name before the
+website goes out. The Beta workflow tries the app on a Mac and publishes a
+pre-release, which Windows users aren't offered.
+
 ### Microsoft Store package (MSIX)
 
 1. Reserve the app name in [Partner Center](https://partner.microsoft.com/dashboard).
@@ -261,7 +311,7 @@ The images to upload to the Store listing are in `msix/store`.
 | Path | What it is |
 | --- | --- |
 | `crates/linkrouter-core` | Links, browsers, profile parsing, the history log. Pure Rust, tested on every OS. |
-| `crates/linkrouter-platform` | Windows integration: browser discovery, registration, finding the source app. Stubs elsewhere for now. |
+| `crates/linkrouter-platform` | Integration with Windows, Linux and macOS: browser discovery, registration, finding the source app. |
 | `src-tauri` | The app: command-line handling and the commands the UI calls. |
 | `msix` | Store package manifest, identity, icons and listing images. |
 | `scripts` | Builds the installer, the Store package and the images. |
@@ -274,4 +324,4 @@ The images to upload to the Store listing are in `msix/store`.
 2. Simple rules ("links from Teams open in Edge (Work)"), after
    ~~remembered sites, blocking and fake link warnings~~
 3. Private link insights built from the local history, with suggested rules
-4. ~~Installer, Store package and tray icon~~, pause toggle, then macOS and Linux
+4. ~~Installer, Store package and tray icon~~, pause toggle, then macOS and Linux (in beta)
