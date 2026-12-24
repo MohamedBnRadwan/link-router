@@ -45,8 +45,10 @@ html, body {
 
 main { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 14px; height: 100%; }
 main > * { flex: none; }
-/* While measuring, let the page take its natural height. */
-main.measuring { height: auto; }
+/* While measuring, let the page take its natural height at the width the window
+   will have (see show_window in main.rs). A hidden window can still be tiny. */
+main.measuring { height: auto; width: 440px; }
+main.measuring:has(.rules) { width: 540px; }
 /* If the window hits its maximum height, the browser list scrolls. */
 main > .browsers, main > section:has(.found) { flex: 0 1 auto; min-height: 64px; overflow-y: auto; }
 main > .browsers { min-height: 130px; }

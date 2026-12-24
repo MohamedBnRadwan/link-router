@@ -32,10 +32,14 @@ pub struct BrowserTarget {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile_name: Option<String>,
     pub family: BrowserFamily,
-    /// Full path of the browser executable.
+    /// What starts the browser: its executable, or the app bundle on macOS.
     pub exe: String,
     /// Arguments placed before the link, such as `--profile-directory=Default`.
     pub args: Vec<String>,
+    /// Where the browser's icon comes from: the executable, or the `.desktop`
+    /// file on Linux, where many browsers can share one executable.
+    #[serde(skip)]
+    pub icon_source: String,
     /// The profile's account picture, a PNG file, if the browser saved one.
     #[serde(skip)]
     pub picture: Option<PathBuf>,
@@ -50,13 +54,15 @@ impl BrowserTarget {
         exe: impl Into<String>,
     ) -> Self {
         let name = name.into();
+        let exe = exe.into();
         Self {
             id: id.into(),
             browser_name: name.clone(),
             name,
             profile_name: None,
             family,
-            exe: exe.into(),
+            icon_source: exe.clone(),
+            exe,
             args: Vec::new(),
             picture: None,
         }
@@ -68,11 +74,12 @@ impl BrowserTarget {
     /// profile folder name for Chromium (`Profile 1`), or the profile name
     /// for Firefox. `profile_name` is what the person sees.
     pub fn with_profile(&self, profile_key: &str, profile_name: &str) -> Self {
-        let args = match self.family {
-            BrowserFamily::Chromium => vec![format!("--profile-directory={profile_key}")],
-            BrowserFamily::Firefox => vec!["-P".to_string(), profile_key.to_string()],
-            BrowserFamily::Other => Vec::new(),
-        };
+        let mut args = self.args.clone();
+        match self.family {
+            BrowserFamily::Chromium => args.push(format!("--profile-directory={profile_key}")),
+            BrowserFamily::Firefox => args.extend(["-P".to_string(), profile_key.to_string()]),
+            BrowserFamily::Other => {}
+        }
         Self {
             id: format!("{}:{}", self.id, profile_key),
             name: format!("{} ({})", self.browser_name, profile_name),
@@ -81,6 +88,7 @@ impl BrowserTarget {
             family: self.family,
             exe: self.exe.clone(),
             args,
+            icon_source: self.icon_source.clone(),
             picture: None,
         }
     }
@@ -99,7 +107,7 @@ impl BrowserTarget {
     }
 }
 
-/// Guesses the browser family from a registry key or executable name.
+/// Guesses the browser family from a registry key, app id or executable name.
 pub fn family_from_name(name: &str) -> BrowserFamily {
     let n = name.to_ascii_lowercase();
     const CHROMIUM: &[&str] = &[
@@ -176,6 +184,26 @@ mod tests {
         assert_eq!(
             p.launch_args(&link()),
             vec!["-P", "personal", "-new-tab", "https://example.com/"]
+        );
+    }
+
+    #[test]
+    fn profile_keeps_the_arguments_of_the_browser() {
+        let mut flatpak = BrowserTarget::new(
+            "brave",
+            "Brave",
+            BrowserFamily::Chromium,
+            "/usr/bin/flatpak",
+        );
+        flatpak.args = vec!["run".into(), "com.brave.Browser".into()];
+        assert_eq!(
+            flatpak.with_profile("Default", "Me").launch_args(&link()),
+            vec![
+                "run",
+                "com.brave.Browser",
+                "--profile-directory=Default",
+                "https://example.com/"
+            ]
         );
     }
 

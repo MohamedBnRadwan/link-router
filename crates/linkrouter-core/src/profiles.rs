@@ -256,9 +256,117 @@ pub fn firefox_profiles_ini_subpath(exe_path: &str) -> Option<&'static str> {
     }
 }
 
+/// Where a Chromium browser on Linux keeps its profiles, relative to its
+/// config folder (`~/.config`). `name` is its command, such as
+/// `google-chrome-stable`, or its Flatpak id.
+pub fn linux_chromium_config_subdir(name: &str) -> Option<&'static str> {
+    let dir = match name.to_ascii_lowercase().as_str() {
+        "google-chrome" | "google-chrome-stable" | "com.google.chrome" => "google-chrome",
+        "google-chrome-beta" => "google-chrome-beta",
+        "google-chrome-unstable" | "com.google.chromedev" => "google-chrome-unstable",
+        "chromium" | "chromium-browser" | "org.chromium.chromium" => "chromium",
+        "microsoft-edge" | "microsoft-edge-stable" | "com.microsoft.edge" => "microsoft-edge",
+        "microsoft-edge-beta" => "microsoft-edge-beta",
+        "microsoft-edge-dev" | "com.microsoft.edgedev" => "microsoft-edge-dev",
+        "brave" | "brave-browser" | "brave-browser-stable" | "com.brave.browser" => {
+            "BraveSoftware/Brave-Browser"
+        }
+        "brave-browser-beta" => "BraveSoftware/Brave-Browser-Beta",
+        "brave-browser-nightly" => "BraveSoftware/Brave-Browser-Nightly",
+        "vivaldi" | "vivaldi-stable" | "com.vivaldi.vivaldi" => "vivaldi",
+        "vivaldi-snapshot" => "vivaldi-snapshot",
+        _ => return None,
+    };
+    Some(dir)
+}
+
+/// Where a Firefox-based browser on Linux may keep `profiles.ini`, relative
+/// to its home folder. `name` is its command or its Flatpak id.
+pub fn linux_firefox_profiles_inis(name: &str) -> &'static [&'static str] {
+    match name.to_ascii_lowercase().as_str() {
+        "firefox" | "firefox-esr" | "firefox-bin" | "org.mozilla.firefox" => &[
+            ".mozilla/firefox/profiles.ini",
+            // New installs follow the desktop's folder rules.
+            ".config/mozilla/firefox/profiles.ini",
+        ],
+        "librewolf" | "io.gitlab.librewolf-community" => &[
+            ".librewolf/profiles.ini",
+            ".config/librewolf/librewolf/profiles.ini",
+        ],
+        "waterfox" | "net.waterfox.waterfox" => &[".waterfox/profiles.ini"],
+        "floorp" | "one.ablaze.floorp" => &[".floorp/profiles.ini"],
+        "zen" | "zen-browser" | "app.zen_browser.zen" => {
+            &[".zen/profiles.ini", ".config/zen/profiles.ini"]
+        }
+        _ => &[],
+    }
+}
+
+/// Where a Chromium browser on macOS keeps its profiles, relative to
+/// `~/Library/Application Support`, based on its bundle id.
+pub fn macos_chromium_support_subdir(bundle_id: &str) -> Option<&'static str> {
+    let dir = match bundle_id.to_ascii_lowercase().as_str() {
+        "com.google.chrome" => "Google/Chrome",
+        "com.google.chrome.beta" => "Google/Chrome Beta",
+        "com.google.chrome.dev" => "Google/Chrome Dev",
+        "com.google.chrome.canary" => "Google/Chrome Canary",
+        "org.chromium.chromium" => "Chromium",
+        "com.microsoft.edgemac" => "Microsoft Edge",
+        "com.microsoft.edgemac.beta" => "Microsoft Edge Beta",
+        "com.microsoft.edgemac.dev" => "Microsoft Edge Dev",
+        "com.microsoft.edgemac.canary" => "Microsoft Edge Canary",
+        "com.brave.browser" => "BraveSoftware/Brave-Browser",
+        "com.brave.browser.beta" => "BraveSoftware/Brave-Browser-Beta",
+        "com.brave.browser.nightly" => "BraveSoftware/Brave-Browser-Nightly",
+        "com.vivaldi.vivaldi" => "Vivaldi",
+        _ => return None,
+    };
+    Some(dir)
+}
+
+/// Where a Firefox-based browser on macOS keeps `profiles.ini`, relative to
+/// `~/Library/Application Support`, based on its bundle id.
+pub fn macos_firefox_profiles_ini(bundle_id: &str) -> Option<&'static str> {
+    match bundle_id.to_ascii_lowercase().as_str() {
+        "org.mozilla.firefox" => Some("Firefox/profiles.ini"),
+        "org.mozilla.librewolf" | "io.gitlab.librewolf-community" => Some("librewolf/profiles.ini"),
+        "net.waterfox.waterfox" => Some("Waterfox/profiles.ini"),
+        "org.mozilla.floorp" => Some("Floorp/profiles.ini"),
+        "app.zen-browser.zen" => Some("zen/profiles.ini"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod location_tests {
     use super::*;
+
+    #[test]
+    fn linux_and_macos_locations() {
+        assert_eq!(
+            linux_chromium_config_subdir("google-chrome-stable"),
+            Some("google-chrome")
+        );
+        assert_eq!(
+            linux_chromium_config_subdir("com.brave.Browser"),
+            Some("BraveSoftware/Brave-Browser")
+        );
+        assert_eq!(linux_chromium_config_subdir("opera"), None);
+        assert_eq!(
+            linux_firefox_profiles_inis("org.mozilla.firefox")[0],
+            ".mozilla/firefox/profiles.ini"
+        );
+        assert!(linux_firefox_profiles_inis("epiphany").is_empty());
+        assert_eq!(
+            macos_chromium_support_subdir("com.google.Chrome"),
+            Some("Google/Chrome")
+        );
+        assert_eq!(macos_chromium_support_subdir("com.apple.Safari"), None);
+        assert_eq!(
+            macos_firefox_profiles_ini("org.mozilla.firefox"),
+            Some("Firefox/profiles.ini")
+        );
+    }
 
     #[test]
     fn chromium_locations() {

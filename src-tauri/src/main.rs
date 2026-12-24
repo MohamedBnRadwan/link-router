@@ -3,14 +3,20 @@
 
 //! LinkRouter's app.
 //!
-//! Windows starts LinkRouter with the link as its argument each time a link
-//! is opened. LinkRouter then shows the picker so the person can choose a
+//! The system starts LinkRouter with the link as its argument each time a link
+//! is opened. (macOS sends the link in another way, see `macos.rs`.) LinkRouter
+//! then shows the picker so the person can choose a
 //! browser or decline the link. Started without a link (for example from the
 //! Start menu), it shows the setup screen instead. Started with
-//! `--background` (when Windows starts), it only shows a tray icon.
+//! `--background` (when the person signs in), it only shows a tray icon.
+
+#[cfg(target_os = "macos")]
+mod macos;
 
 use std::collections::HashMap;
-use std::process::{Command, ExitCode};
+#[cfg(not(target_os = "macos"))]
+use std::process::Command;
+use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use linkrouter_core::icon::png_file_data_url;
@@ -29,7 +35,10 @@ use tauri::{
 };
 
 /// Shown before registering, and by the installer.
+#[cfg(windows)]
 const TERMS: &str = include_str!("../terms.txt");
+#[cfg(not(windows))]
+const TERMS: &str = include_str!("../terms-unix.txt");
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -63,6 +72,28 @@ struct AppState {
 }
 
 impl AppState {
+    /// What to do with the link in `raw`, or show the setup screen without one.
+    fn new(raw: Option<String>, source: Option<SourceApp>) -> Self {
+        let mode = match raw {
+            Some(raw) => match Link::from_arg(&raw) {
+                Ok(link) => Mode::Pick { link, source },
+                Err(e) => Mode::Invalid {
+                    raw,
+                    error: e.to_string(),
+                },
+            },
+            None => Mode::Setup,
+        };
+        let package = linkrouter_platform::package_family_name();
+        Self {
+            mode,
+            browsers: linkrouter_platform::discover_browsers(),
+            history: paths::history_file(package).map(HistoryStore::new),
+            rules: paths::data_dir(package).map(|dir| RuleStore::new(&dir)),
+            decided: AtomicBool::new(false),
+        }
+    }
+
     /// Handles the link without the picker when a rule covers it: drops it if
     /// its site or app is blocked, or opens it in the browser chosen earlier.
     /// A link that looks dangerous is never opened without asking.
@@ -114,13 +145,17 @@ impl AppState {
 
 #[derive(Serialize)]
 struct Status {
+    /// `windows`, `linux` or `macos`.
+    os: &'static str,
     supported: bool,
     registered: bool,
     is_default: bool,
-    /// Installed as an MSIX package, so Windows handles the registration.
+    /// The system registers LinkRouter when it is installed.
+    by_system: bool,
+    /// Installed as an MSIX package, so the Microsoft Store updates it.
     packaged: bool,
     terms_accepted: bool,
-    /// Starts with Windows. `None` when only Windows Settings can tell.
+    /// Starts when the person signs in. `None` when only Windows Settings can tell.
     autostart: Option<bool>,
 }
 
@@ -128,9 +163,11 @@ fn status() -> Status {
     let s = linkrouter_platform::registration_status();
     let packaged = linkrouter_platform::package_family_name().is_some();
     Status {
-        supported: cfg!(windows),
+        os: std::env::consts::OS,
+        supported: cfg!(any(windows, target_os = "linux", target_os = "macos")),
         registered: s.registered,
         is_default: s.is_default,
+        by_system: s.by_system,
         packaged,
         terms_accepted: terms_store().is_some_and(|t| t.accepted()),
         autostart: (!packaged).then(linkrouter_platform::autostart_enabled),
@@ -154,7 +191,7 @@ struct Context {
     version: &'static str,
     link: Option<LinkInfo>,
     source: Option<SourceApp>,
-    /// Icon of the source app as a PNG data URL, when it can be read.
+    /// Icon of the source app as an image data URL, when it can be read.
     source_icon: Option<String>,
     can_block_app: bool,
     error: Option<String>,
@@ -164,8 +201,8 @@ struct Context {
     history_path: Option<String>,
 }
 
-/// A browser with the pictures that make it easy to recognize, as PNG data
-/// URLs. Both are read from files on this PC.
+/// A browser with the pictures that make it easy to recognize, as image data
+/// URLs. Both are read from files on this computer.
 #[derive(Serialize)]
 struct BrowserEntry {
     #[serde(flatten)]
@@ -183,8 +220,8 @@ fn browser_entries(browsers: &[BrowserTarget]) -> Vec<BrowserEntry> {
         .map(|b| BrowserEntry {
             browser: b.clone(),
             icon: icons
-                .entry(&b.exe)
-                .or_insert_with(|| linkrouter_platform::app_icon_data_url(&b.exe))
+                .entry(&b.icon_source)
+                .or_insert_with(|| linkrouter_platform::app_icon_data_url(&b.icon_source))
                 .clone(),
             picture: b.picture.as_deref().and_then(png_file_data_url),
         })
@@ -369,10 +406,34 @@ fn show_window(window: WebviewWindow, height: f64) -> Result<(), String> {
     }
     window
         .set_size(LogicalSize::new(width, height))
-        .and_then(|_| window.center())
+        .and_then(|_| center(&window, width, height))
         .and_then(|_| window.show())
         .and_then(|_| window.set_focus())
         .map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn center(window: &WebviewWindow, _width: f64, _height: f64) -> tauri::Result<()> {
+    window.center()
+}
+
+/// Linux changes the size a moment later, so `WebviewWindow::center` would
+/// still use the old one. Wayland ignores this and places windows itself.
+#[cfg(target_os = "linux")]
+fn center(window: &WebviewWindow, width: f64, height: f64) -> tauri::Result<()> {
+    let Some(monitor) = window.current_monitor()?.or(window.primary_monitor()?) else {
+        return Ok(());
+    };
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    let (corner, size) = (
+        area.position.to_logical::<f64>(scale),
+        area.size.to_logical::<f64>(scale),
+    );
+    window.set_position(tauri::LogicalPosition::new(
+        corner.x + (size.width - width) / 2.0,
+        corner.y + ((size.height - height) / 2.0).max(0.0),
+    ))
 }
 
 #[tauri::command]
@@ -537,36 +598,28 @@ fn main() -> ExitCode {
     }
 
     // Find the app that opened the link first, before it has a chance to exit.
+    #[cfg(not(target_os = "macos"))]
     let source = linkrouter_platform::detect_source_app();
-    let mode = match find_link_arg(&args) {
-        Some(raw) => match Link::from_arg(&raw) {
-            Ok(link) => Mode::Pick { link, source },
-            Err(e) => Mode::Invalid {
-                raw,
-                error: e.to_string(),
-            },
-        },
-        None => Mode::Setup,
-    };
+    #[cfg(target_os = "macos")]
+    let source = macos::source_from_args(&args);
 
-    let state = AppState {
-        mode,
-        browsers: linkrouter_platform::discover_browsers(),
-        history: paths::history_file(linkrouter_platform::package_family_name())
-            .map(HistoryStore::new),
-        rules: paths::data_dir(linkrouter_platform::package_family_name())
-            .map(|dir| RuleStore::new(&dir)),
-        decided: AtomicBool::new(false),
-    };
-    if state.decide_by_rule() {
+    let raw = find_link_arg(&args);
+    // On macOS a link may still be on its way.
+    #[cfg(target_os = "macos")]
+    let wait = raw.is_none() && !args.iter().any(|a| a == macos::SETUP_ARG);
+    #[cfg(not(target_os = "macos"))]
+    let wait = false;
+
+    let state = (!wait).then(|| AppState::new(raw, source));
+    if state.as_ref().is_some_and(AppState::decide_by_rule) {
         return ExitCode::SUCCESS;
     }
 
     tauri::Builder::default()
-        .manage(state)
         .setup(|app| {
-            let config = &app.config().app.windows[0];
-            WebviewWindowBuilder::from_config(app.handle(), config)?.build()?;
+            if let Some(state) = state {
+                open_window(app.handle(), state)?;
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -604,16 +657,35 @@ fn main() -> ExitCode {
             close_window,
             close_app,
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to start LinkRouter");
+        .build(tauri::generate_context!())
+        .expect("failed to start LinkRouter")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            macos::handle_event(_app, &_event);
+        });
     ExitCode::SUCCESS
 }
 
-/// Shows only a tray icon. Links don't need it: Windows starts a separate
+/// Shows the screen that goes with `state`.
+fn open_window(app: &AppHandle, state: AppState) -> tauri::Result<()> {
+    // The picker stays above other windows. On macOS setup must not, or it
+    // would cover the question whether to change the default browser.
+    let on_top = !cfg!(target_os = "macos") || matches!(state.mode, Mode::Pick { .. });
+    app.manage(state);
+    let mut config = app.config().app.windows[0].clone();
+    config.always_on_top = on_top;
+    WebviewWindowBuilder::from_config(app, &config)?.build()?;
+    Ok(())
+}
+
+/// Shows only a tray icon. Links don't need it: the system starts a separate
 /// LinkRouter for each one.
 fn run_tray() {
     tauri::Builder::default()
         .setup(|app| {
+            // No icon in the Dock.
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let open = MenuItem::with_id(app, "open", "Open LinkRouter", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &exit])?;
@@ -631,12 +703,19 @@ fn run_tray() {
             tray.build(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("failed to start LinkRouter");
+        .build(tauri::generate_context!())
+        .expect("failed to start LinkRouter")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            macos::handle_tray_event(&_event);
+        });
 }
 
 /// Opens the setup screen in its own process.
 fn open_setup() {
+    #[cfg(target_os = "macos")]
+    let started = linkrouter_platform::start_another(&[macos::SETUP_ARG.to_string()]);
+    #[cfg(not(target_os = "macos"))]
     let started = std::env::current_exe().and_then(|exe| Command::new(exe).spawn());
     if let Err(e) = started {
         eprintln!("LinkRouter: could not open the setup screen: {e}");

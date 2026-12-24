@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 /// MSIX package (the Microsoft Store version). Windows gives each package its
 /// own data folder and deletes it on uninstall:
 /// `%LOCALAPPDATA%\Packages\<family name>\LocalState`. Otherwise the folder is
-/// `%LOCALAPPDATA%\LinkRouter`.
+/// `%LOCALAPPDATA%\LinkRouter`, which is `~/.local/share/LinkRouter` on Linux
+/// and `~/Library/Application Support/LinkRouter` on macOS.
 pub fn data_dir(package_family: Option<&str>) -> Option<PathBuf> {
     dirs::data_local_dir().map(|local| data_dir_in(&local, package_family))
 }

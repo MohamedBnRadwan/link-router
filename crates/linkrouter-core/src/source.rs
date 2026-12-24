@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Parts of Windows that open links for many apps. Blocking one of them would
+/// Parts of the system that open links for many apps. Blocking one of them would
 /// block links from all those apps.
 const SHARED: &[&str] = &[
     "applicationframehost.exe",
@@ -10,12 +10,20 @@ const SHARED: &[&str] = &[
     "runtimebroker.exe",
     "sihost.exe",
     "svchost.exe",
+    // Linux desktops.
+    "cinnamon",
+    "gnome-shell",
+    "plasmashell",
+    // macOS.
+    "Dock.app",
+    "Finder.app",
 ];
 
 /// The app that opened a link, such as Teams, Slack or Outlook.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceApp {
-    /// Executable file name, such as `ms-teams.exe`. Used for matching.
+    /// Executable file name, such as `ms-teams.exe`, or the name of the app
+    /// bundle on macOS, such as `Slack.app`. Used for matching.
     pub exe_name: String,
     /// Friendly name from the executable's version info when available,
     /// otherwise the file name without its extension.
@@ -23,8 +31,8 @@ pub struct SourceApp {
     /// Full path of the executable, when the OS lets us read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exe_path: Option<String>,
-    /// True when the app is a guess: Windows did not say which app opened
-    /// the link, so this is the app that was in front at that moment.
+    /// True when the app is a guess: the system did not say which app opened
+    /// the link, so this is, for example, the app that was in front.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub guessed: bool,
 }
