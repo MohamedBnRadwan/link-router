@@ -30,6 +30,10 @@ fail() {
   echo "FAILED: $1"
   echo "--- History:"
   cat "$history" 2>/dev/null || echo "(empty)"
+  echo "--- LinkRouter processes:"
+  pgrep -lx linkrouter || echo "(none)"
+  echo "--- Crash reports:"
+  head -c 6000 "$HOME/Library/Logs/DiagnosticReports/"linkrouter*.ips 2>/dev/null || echo "(none)"
   screencapture -x "$shots/failed.png" || true
   exit 1
 }
@@ -39,6 +43,20 @@ wait_for() {
   for _ in $(seq 60); do
     if "$@" > /dev/null 2>&1; then return 0; fi
     sleep 0.5
+  done
+  return 1
+}
+
+# Waits up to 3 minutes for LinkRouter's window: the first one is slow on a Mac
+# that has never shown a web view. Says how long it took.
+wait_for_window() {
+  local start=$SECONDS
+  for _ in 1 2 3 4 5 6; do
+    if wait_for window_shown; then
+      echo "Shown after $((SECONDS - start)) seconds"
+      return 0
+    fi
+    if stopped; then return 1; fi
   done
   return 1
 }
@@ -93,7 +111,7 @@ wait_for stopped || fail "LinkRouter still runs after a rule"
 
 echo "The picker"
 open -a "$app" https://example.net/pick
-wait_for window_shown || fail "the picker did not appear"
+wait_for_window || fail "the picker did not appear"
 wait_for window_fits || fail "the picker is partly behind the Dock"
 sleep 2
 screencapture -x "$shots/picker.png"
@@ -102,7 +120,7 @@ wait_for stopped || fail "the picker did not close"
 
 echo "The setup screen"
 open -a "$app"
-wait_for window_shown || fail "the setup screen did not appear"
+wait_for_window || fail "the setup screen did not appear"
 wait_for window_fits || fail "the setup screen is partly behind the Dock"
 sleep 2
 screencapture -x "$shots/setup.png"
