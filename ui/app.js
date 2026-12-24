@@ -8,8 +8,15 @@
 const invoke = window.__TAURI__.core.invoke;
 const root = document.getElementById("root");
 
+// `windows`, `linux` or `macos`.
+let os = "windows";
+
+// Shows a screen, without the parts that are for another system.
 function view(id) {
   const node = document.getElementById(id).content.cloneNode(true);
+  for (const part of node.querySelectorAll("[data-os]")) {
+    if (!part.dataset.os.split(" ").includes(os)) part.remove();
+  }
   root.replaceChildren(node);
   return {
     slot: (name) => root.querySelector(`[data-slot="${name}"]`),
@@ -38,8 +45,12 @@ async function call(cmd, args) {
 }
 
 async function reveal() {
-  // Let layout settle, then size the window to the content.
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Let layout settle, then size the window to the content. WebKit, on Linux and
+  // macOS, draws no frames while the window is hidden, so don't wait for long.
+  await Promise.race([
+    new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    new Promise((r) => setTimeout(r, 100)),
+  ]);
   root.classList.add("measuring");
   const height = Math.ceil(root.getBoundingClientRect().height) + 2;
   root.classList.remove("measuring");
@@ -53,7 +64,7 @@ function badgeColor(name) {
   return `hsl(${h} 55% 45%)`;
 }
 
-// A browser's own icon, or a letter when Windows gives us none. A profile adds
+// A browser's own icon, or a letter when the system gives us none. A profile adds
 // its account picture, or its first letter, in the corner.
 function browserIcon(b) {
   const browser = b.browser_name || b.name;
@@ -249,7 +260,7 @@ function renderLink(v, link) {
 }
 
 // The "You clicked this link in <app>" line, with the app's own icon when
-// Windows gives us one and a letter badge otherwise.
+// the system gives us one and a letter badge otherwise.
 function renderSource(v, ctx) {
   const box = v.slot("from");
   const icon = v.slot("from-icon");
@@ -265,7 +276,7 @@ function renderSource(v, ctx) {
   }
   name.textContent = src.display_name;
   if (src.guessed) v.slot("from-label").textContent = "You probably clicked this link in";
-  if (src.exe_name.toLowerCase() !== `${src.display_name}.exe`.toLowerCase()) {
+  if (src.exe_name.toLowerCase().replace(/\.(exe|app)$/, "") !== src.display_name.toLowerCase()) {
     exe.textContent = src.exe_name;
   }
   box.title = src.exe_path || src.exe_name;
@@ -300,7 +311,7 @@ function renderStatus(v, status) {
   const regBtn = v.action("register");
   const setBtn = v.action("settings");
   if (!status.supported) {
-    reg.textContent = "Not available on this system yet. Windows is supported first.";
+    reg.textContent = "Not available on this system. LinkRouter supports Windows, Linux and macOS.";
     def.textContent = "";
     regBtn.disabled = setBtn.disabled = true;
     v.action("unregister").hidden = true;
@@ -314,9 +325,15 @@ function renderStatus(v, status) {
   v.slot("step-register").classList.toggle("done", status.registered);
   def.textContent = status.is_default
     ? "Done. Links now come to LinkRouter."
-    : "In Windows Settings, choose LinkRouter for HTTP and HTTPS.";
-  if (status.packaged) {
-    // Windows registers the Store version when it is installed.
+    : {
+        windows: "In Windows Settings, choose LinkRouter for HTTP and HTTPS.",
+        linux: "Links still go to another browser.",
+        macos: "macOS asks you to confirm.",
+      }[os];
+  // Only Windows makes the person choose the default browser in its settings.
+  setBtn.textContent = os === "windows" ? "Open Settings" : "Make default";
+  if (os !== "windows") setBtn.hidden = status.is_default;
+  if (status.by_system) {
     reg.textContent = "Done when you installed the app.";
     regBtn.hidden = true;
   }
@@ -328,7 +345,7 @@ function renderStatus(v, status) {
   auto.checked = Boolean(status.autostart);
   // Only Windows Settings can turn on the Store version's startup task.
   v.action("startup-settings").hidden = !status.packaged;
-  v.action("unregister").hidden = status.packaged || !status.registered;
+  v.action("unregister").hidden = status.by_system || !status.registered;
 }
 
 function element(tag, className, text) {
@@ -503,7 +520,7 @@ function renderSetup(ctx) {
     found.append(li);
   }
   v.slot("privacy").textContent = ctx.history_path
-    ? `Your link history is saved only on this PC, in ${ctx.history_path}. LinkRouter never sends it anywhere.`
+    ? `Your link history is saved only on this computer, in ${ctx.history_path}. LinkRouter never sends it anywhere.`
     : "LinkRouter never sends your links anywhere.";
 
   const refresh = async () => renderStatus(v, await call("get_status"));
@@ -524,11 +541,15 @@ function renderSetup(ctx) {
   });
   v.action("startup-settings").addEventListener("click", () => call("open_startup_settings"));
   v.action("terms").addEventListener("click", () => renderTerms(ctx).then(reveal));
-  v.action("settings").addEventListener("click", () => call("open_default_apps"));
+  v.action("settings").addEventListener("click", async () => {
+    await call("open_default_apps");
+    await refresh();
+  });
   v.action("close").addEventListener("click", () => call("close_app"));
   v.action("help").addEventListener("click", () => renderHelp(ctx));
   v.action("rules").addEventListener("click", () => call("open_rules"));
-  // Pick up the change after the person returns from Windows Settings.
+  // Pick up the change after the person returns from the system's settings
+  // or answers its question.
   window.onfocus = refresh;
 }
 
@@ -585,6 +606,7 @@ function renderInvalid(ctx) {
 
 async function start() {
   const ctx = await call("get_context");
+  os = ctx.status.os;
   if (ctx.mode === "pick") renderPick(ctx);
   else if (ctx.mode === "invalid") renderInvalid(ctx);
   else if (ctx.mode === "rules") await renderRules(ctx);

@@ -14,6 +14,10 @@
   <a href="#roadmap">Roadmap</a>
 </p>
 
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9NC9HHRCLQ75"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200"></a>
+</p>
+
 LinkRouter takes the place of your default browser. When you click a link in any
 app, it shows a small picker so you can choose which browser and profile opens
 it, or decide not to open it.
@@ -56,6 +60,13 @@ macOS and Linux come later.
 </p>
 
 ## Install on Windows
+
+### From the Microsoft Store
+
+Get [LinkRouter: Browser Picker](https://apps.microsoft.com/detail/9NC9HHRCLQ75) from the Microsoft Store. It is
+signed, the Store keeps it up to date, and Windows registers it as a browser
+when it installs. Open **LinkRouter** from the Start menu and click **Open
+Settings** to make it your default browser.
 
 ### With the installer
 

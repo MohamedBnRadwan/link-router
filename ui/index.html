@@ -74,7 +74,7 @@
         </div>
         <button type="button" class="ghost" data-action="block-site">Block site</button>
       </div>
-      <p class="hint">To undo a block, open LinkRouter from the Start menu and choose Rules and sites.</p>
+      <p class="hint">To undo a block, open LinkRouter from <span data-os="windows">the Start menu</span><span data-os="linux">your apps</span><span data-os="macos">your Applications folder</span> and choose Rules and sites.</p>
       <footer class="setup-foot">
         <button type="button" data-action="close">Close</button>
       </footer>
@@ -141,8 +141,11 @@
       </section>
       <section class="step">
         <label class="step-text" for="autostart">
-          <strong>Start with Windows</strong>
-          <span>Shows a tray icon after you sign in. Links work without it.</span>
+          <strong data-os="windows">Start with Windows</strong>
+          <strong data-os="linux macos">Start when you sign in</strong>
+          <span data-os="windows">Shows a tray icon after you sign in. Links work without it.</span>
+          <span data-os="linux">Shows a tray icon, if your desktop has a tray. Links work without it.</span>
+          <span data-os="macos">Shows a menu bar icon. Links work without it.</span>
         </label>
         <input type="checkbox" class="switch" id="autostart" data-slot="autostart" />
         <button type="button" class="ghost" data-action="startup-settings">Open Settings</button>
@@ -204,9 +207,13 @@
         <section>
           <h2>Set it up once</h2>
           <ol>
-            <li data-only="unpackaged">On the setup screen, click <strong>Register</strong>.</li>
-            <li>On the setup screen, click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
-            <li data-only="unpackaged">Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
+            <li data-only="unpackaged" data-os="windows linux">On the setup screen, click <strong>Register</strong><span data-os="linux">, unless it says it’s done</span>.</li>
+            <li data-os="macos">Drag <strong>LinkRouter</strong> to your Applications folder and open it from there.</li>
+            <li data-os="macos">On the setup screen, click <strong>Make default</strong>. macOS then asks whether to use LinkRouter.</li>
+            <li data-os="linux">On the setup screen, click <strong>Make default</strong>.</li>
+            <li data-os="windows">On the setup screen, click <strong>Open Settings</strong>. Under LinkRouter, set it as the default for <strong>HTTP</strong> and <strong>HTTPS</strong>.</li>
+            <li data-os="linux">If you use the program without installing a package, keep it in the same place afterwards. If you move it, click Register again.</li>
+            <li data-only="unpackaged" data-os="windows">Keep <code>linkrouter.exe</code> in the same place afterwards. If you move it, click Register again.</li>
           </ol>
         </section>
         <section>
@@ -214,7 +221,7 @@
           <p>Click a link in any app, such as Teams, Slack, Outlook or a PDF. Instead of a browser, the LinkRouter picker appears.</p>
           <ul>
             <li>The highlighted box at the top shows <strong>which app you clicked the link in</strong>, with that app’s icon, such as “You clicked this link in Slack”.</li>
-            <li>If LinkRouter can’t tell, it shows <strong>Unknown app</strong>.</li>
+            <li>If LinkRouter can’t tell, it shows <strong>Unknown app</strong>.<span data-os="linux"> That is always so for Flatpak and Snap apps, because Linux doesn’t say which of them opened the link.</span></li>
             <li>Every link is saved to your history together with that app.</li>
           </ul>
           <ul>
@@ -227,7 +234,7 @@
         <section>
           <h2>Is this link safe?</h2>
           <p>The part of the address in bold says who runs the site. LinkRouter warns you about tricks such as <strong>rnicrosoft.com</strong> posing as microsoft.com, and about links that aren’t encrypted.</p>
-          <p>It checks the address on this PC only, so it can’t tell whether the page itself is safe. No warning isn’t a guarantee.</p>
+          <p>It checks the address on this computer only, so it can’t tell whether the page itself is safe. No warning isn’t a guarantee.</p>
         </section>
         <section>
           <h2>Don’t want to open it?</h2>
@@ -242,12 +249,14 @@
         </section>
         <section>
           <h2>Your privacy</h2>
-          <p>LinkRouter keeps a history of links and your choices in a file on this PC only. It never sends them anywhere and has no telemetry. Delete the file any time to clear your history.</p>
+          <p>LinkRouter keeps a history of links and your choices in a file on this computer only. It never sends them anywhere and has no telemetry. Delete the file any time to clear your history.</p>
           <p data-only="unpackaged">LinkRouter goes online only when you press <strong>Check for updates</strong>. It then asks GitHub for the newest version number and sends nothing about you or your links.</p>
         </section>
         <section>
           <h2>Undo</h2>
-          <p data-only="unpackaged">Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+          <p data-only="unpackaged" data-os="windows">Click <strong>Unregister</strong> on the setup screen, then pick another default browser in Windows Settings.</p>
+          <p data-os="linux">Pick another default browser in your system’s settings. Then click <strong>Unregister</strong> on the setup screen, or uninstall the package.</p>
+          <p data-os="macos">Pick another default browser in System Settings, under Desktop &amp; Dock. Turn off <strong>Start when you sign in</strong>, then move LinkRouter to the Trash.</p>
           <p data-only="packaged">Pick another default browser in Windows Settings, then uninstall LinkRouter. Uninstalling also deletes your history.</p>
         </section>
         <section>
