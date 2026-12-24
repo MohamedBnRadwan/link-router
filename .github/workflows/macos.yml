@@ -1,0 +1,53 @@
+name: macOS
+
+# Builds the macOS version and tries it on a Mac. It isn't published yet, and
+# GitHub often has no Mac free, so this runs only when started by hand.
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: Build and try macOS
+    # Apple silicon machines (macos-latest, macos-26) are faster, but GitHub
+    # often has none free and cancels the job.
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin, aarch64-apple-darwin
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      # One app for both Intel and Apple silicon.
+      - run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app
+        working-directory: src-tauri
+      - name: Try the app
+        run: bash scripts/test-macos.sh target/universal-apple-darwin/release/bundle/macos/LinkRouter.app screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-screenshots
+          path: screenshots/*.png
+          if-no-files-found: ignore
+      # macOS sometimes keeps the new disk image busy, which fails this step.
+      - name: Make the disk image
+        run: |
+          for try in 1 2 3; do
+            (cd src-tauri && npx --yes @tauri-apps/cli@2 bundle --target universal-apple-darwin --bundles dmg) && break
+            [ "$try" -lt 3 ] || exit 1
+            sleep 10
+          done
+          mkdir dist
+          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg dist/linkrouter-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linkrouter-macos
+          path: dist/*

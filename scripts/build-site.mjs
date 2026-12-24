@@ -10,17 +10,21 @@ import { fileURLToPath } from "node:url";
 
 const SITE_URL = "https://mohamedbnradwan.github.io/link-router/";
 const REPO = "https://github.com/MohamedBnRadwan/link-router";
+// Where the Linux downloads are. Publish that beta before the website,
+// or its buttons lead nowhere.
+const BETA = `${REPO}/releases/download/beta-2`;
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(repo, "target/site");
 const read = (path) => readFile(join(repo, path), "utf8").then((t) => t.replaceAll("\r", ""));
 
-const HEADER = `<header class="wrap">
-  <a class="brand" href="./"><img src="images/icon.png" alt="" width="40" height="40">LinkRouter</a>
+const HEADER = `<header><div class="wrap">
+  <a class="brand" href="./"><img src="images/icon.png" alt="" width="40" height="40"><span>LinkRouter</span></a>
   <a href="privacy.html">Privacy</a>
   <a href="terms.html">Terms</a>
   <a href="${REPO}">GitHub</a>
-</header>`;
+  <a class="button" href="https://apps.microsoft.com/detail/9NC9HHRCLQ75">Microsoft Store</a>
+</div></header>`;
 const FOOTER = `<footer><div class="wrap">
   <span>LinkRouter: Browser Picker</span>
   <a href="privacy.html">Privacy policy</a>
@@ -29,7 +33,7 @@ const FOOTER = `<footer><div class="wrap">
 </div></footer>`;
 
 const fill = (template, values) =>
-  Object.entries({ SITE_URL, REPO, HEADER, FOOTER, ...values }).reduce(
+  Object.entries({ SITE_URL, REPO, BETA, HEADER, FOOTER, ...values }).reduce(
     (text, [key, value]) => text.replaceAll(`{${key}}`, () => value),
     template,
   );
@@ -65,6 +69,7 @@ const privacy = `<p>${escape(version)}</p>
 <p>This policy covers the Windows app LinkRouter: Browser Picker, by mo.radwan (MohamedBnRadwan on GitHub), and this website.</p>
 <h2>What the app does with your information</h2>
 ${section("Your privacy")}
+<p>The beta version for Linux handles your information in the same way. There, WebKit draws LinkRouter’s windows instead of WebView2.</p>
 <h2>This website</h2>
 <p>This website has no cookies, forms or tracking. It is hosted by GitHub Pages, and GitHub may log visitors’ IP addresses, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
 <h2>Changes and contact</h2>
@@ -82,7 +87,9 @@ for (const [FILE, TITLE, CONTENT] of [
 ]) {
   await writeFile(join(out, FILE), fill(page, { FILE, TITLE, CONTENT }));
 }
-for (const file of ["style.css", "address.js"]) await cp(join(repo, "site", file), join(out, file));
+for (const file of ["style.css", "site.js", "yard.js", "fonts", "vendor"]) {
+  await cp(join(repo, "site", file), join(out, file), { recursive: true });
+}
 for (const file of ["banner.png", "picker.png", "setup.png", "icons"]) {
   await cp(join(repo, "docs", file), join(out, "images", file), { recursive: true });
 }

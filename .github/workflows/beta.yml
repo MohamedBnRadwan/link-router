@@ -1,0 +1,89 @@
+name: Beta
+
+# Builds the Linux version, which is in beta. Pushing a tag such as beta-2
+# publishes it as a GitHub pre-release. The macOS version isn't published yet;
+# see macos.yml.
+#
+# A pre-release never counts as the latest release, so "Check for updates" and
+# the Windows downloads keep pointing to the newest Windows version. The tag must
+# not start with "v", which starts the Release workflow.
+#
+# Pull requests that touch these parts only build, to check them.
+
+on:
+  push:
+    tags: ["beta-*"]
+  pull_request:
+    paths:
+      - ".github/workflows/beta.yml"
+      - "crates/linkrouter-platform/src/linux/**"
+      - "src-tauri/src/**"
+      - "src-tauri/tauri.*.conf.json"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Build Linux
+    # The oldest Ubuntu with WebKitGTK 4.1, so the packages also run on newer ones.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+      - run: npx --yes @tauri-apps/cli@2 build
+        working-directory: src-tauri
+      - name: Rename
+        run: |
+          mkdir dist
+          cp target/release/bundle/deb/*.deb dist/linkrouter-linux-x64.deb
+          cp target/release/bundle/rpm/*.rpm dist/linkrouter-linux-x64.rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-linux
+          path: dist/*
+
+  publish:
+    name: Publish pre-release
+    needs: linux
+    if: startsWith(github.ref, 'refs/tags/beta-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: beta-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum linkrouter-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: LinkRouter for Linux (${{ github.ref_name }})
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/linkrouter-*
+            dist/SHA256SUMS.txt
+          body: |
+            The first version of LinkRouter for Linux. It is a **beta**: it has been tried only on test machines, so expect rough edges. On Windows, use the [latest release](https://github.com/${{ github.repository }}/releases/latest) or the Microsoft Store instead.
+
+            | System | Download |
+            | --- | --- |
+            | Ubuntu, Debian and others with `.deb`, 64-bit Intel or AMD | `linkrouter-linux-x64.deb` |
+            | Fedora, openSUSE and others with `.rpm`, 64-bit Intel or AMD | `linkrouter-linux-x64.rpm` |
+
+            [How to install it](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#install-on-linux-beta).
+
+            **Known limits**
+            - Links from Flatpak and Snap apps show "Unknown app".
+            - "Check for updates" doesn't find new betas. Look on the [releases page](https://github.com/${{ github.repository }}/releases).
+
+            Something doesn't work? [Open an issue](https://github.com/${{ github.repository }}/issues/new) and say which system you use.
