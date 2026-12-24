@@ -51,7 +51,7 @@ jobs:
 
   macos:
     name: Build and try macOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
