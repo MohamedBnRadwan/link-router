@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const SITE_URL = "https://mohamedbnradwan.github.io/link-router/";
 const REPO = "https://github.com/MohamedBnRadwan/link-router";
-// Where the Linux and macOS downloads are. Publish that beta before the website,
+// Where the Linux downloads are. Publish that beta before the website,
 // or its buttons lead nowhere.
 const BETA = `${REPO}/releases/download/beta-2`;
 
@@ -69,7 +69,7 @@ const privacy = `<p>${escape(version)}</p>
 <p>This policy covers the Windows app LinkRouter: Browser Picker, by mo.radwan (MohamedBnRadwan on GitHub), and this website.</p>
 <h2>What the app does with your information</h2>
 ${section("Your privacy")}
-<p>The beta versions for Linux and macOS handle your information in the same way. There, WebKit draws LinkRouter’s windows instead of WebView2.</p>
+<p>The beta version for Linux handles your information in the same way. There, WebKit draws LinkRouter’s windows instead of WebView2.</p>
 <h2>This website</h2>
 <p>This website has no cookies, forms or tracking. It is hosted by GitHub Pages, and GitHub may log visitors’ IP addresses, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
 <h2>Changes and contact</h2>

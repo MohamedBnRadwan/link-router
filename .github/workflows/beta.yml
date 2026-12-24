@@ -1,7 +1,8 @@
 name: Beta
 
-# Builds the Linux and macOS versions, which are in beta. Pushing a tag such as
-# beta-1 publishes them as a GitHub pre-release.
+# Builds the Linux version, which is in beta. Pushing a tag such as beta-2
+# publishes it as a GitHub pre-release. The macOS version isn't published yet;
+# see macos.yml.
 #
 # A pre-release never counts as the latest release, so "Check for updates" and
 # the Windows downloads keep pointing to the newest Windows version. The tag must
@@ -15,10 +16,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/beta.yml"
-      - "scripts/test-macos.sh"
-      - "crates/linkrouter-platform/src/macos/**"
+      - "crates/linkrouter-platform/src/linux/**"
       - "src-tauri/src/**"
-      - "src-tauri/Info.plist"
       - "src-tauri/tauri.*.conf.json"
   workflow_dispatch:
 
@@ -49,48 +48,9 @@ jobs:
           name: beta-linux
           path: dist/*
 
-  macos:
-    name: Build and try macOS
-    # Not macos-latest, which often gets no machine. If this one doesn't either,
-    # macos-26-intel is slower but easier to get.
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-apple-darwin, aarch64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      # One app for both Intel and Apple silicon.
-      - run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app
-        working-directory: src-tauri
-      - name: Try the app
-        run: bash scripts/test-macos.sh target/universal-apple-darwin/release/bundle/macos/LinkRouter.app screenshots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: macos-screenshots
-          path: screenshots/*.png
-          if-no-files-found: ignore
-      # macOS sometimes keeps the new disk image busy, which fails this step.
-      - name: Make the disk image
-        run: |
-          for try in 1 2 3; do
-            (cd src-tauri && npx --yes @tauri-apps/cli@2 bundle --target universal-apple-darwin --bundles dmg) && break
-            [ "$try" -lt 3 ] || exit 1
-            sleep 10
-          done
-          mkdir dist
-          cp target/universal-apple-darwin/release/bundle/dmg/*.dmg dist/linkrouter-macos.dmg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: beta-macos
-          path: dist/*
-
   publish:
     name: Publish pre-release
-    needs: [linux, macos]
+    needs: linux
     if: startsWith(github.ref, 'refs/tags/beta-')
     runs-on: ubuntu-latest
     permissions:
@@ -106,22 +66,21 @@ jobs:
         run: sha256sum linkrouter-* > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          name: LinkRouter for Linux and macOS (${{ github.ref_name }})
+          name: LinkRouter for Linux (${{ github.ref_name }})
           prerelease: true
           make_latest: false
           files: |
             dist/linkrouter-*
             dist/SHA256SUMS.txt
           body: |
-            The first versions of LinkRouter for Linux and macOS. They are a **beta**: they have been tried only on test machines, so expect rough edges. On Windows, use the [latest release](https://github.com/${{ github.repository }}/releases/latest) or the Microsoft Store instead.
+            The first version of LinkRouter for Linux. It is a **beta**: it has been tried only on test machines, so expect rough edges. On Windows, use the [latest release](https://github.com/${{ github.repository }}/releases/latest) or the Microsoft Store instead.
 
             | System | Download |
             | --- | --- |
             | Ubuntu, Debian and others with `.deb`, 64-bit Intel or AMD | `linkrouter-linux-x64.deb` |
             | Fedora, openSUSE and others with `.rpm`, 64-bit Intel or AMD | `linkrouter-linux-x64.rpm` |
-            | macOS 12 or later, Intel and Apple silicon | `linkrouter-macos.dmg` |
 
-            [How to install it](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#install-on-linux-or-macos-beta), including how to open it on a Mac, which blocks it at first because Apple hasn't checked it.
+            [How to install it](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#install-on-linux-beta).
 
             **Known limits**
             - Links from Flatpak and Snap apps show "Unknown app".
