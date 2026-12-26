@@ -92,16 +92,29 @@ h1 { font-size: clamp(48px, min(6.4vw, 11vh), 92px); }
 .desk-address span { color: var(--soft); }
 .desk-keys { display: flex; gap: 8px; }
 .desk-keys button {
+  --key: #dfe6ff; position: relative; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
   display: flex; align-items: center; gap: 11px; min-height: 58px; padding: 6px 15px 6px 9px; text-align: left;
-  border: 0; border-radius: 10px; background: #dfe7ff; line-height: 1.15; font-weight: 700; font-size: 16px; transition: background-color .15s, opacity .2s;
+  border: 0; border-radius: 10px; background: #dfe7ff; line-height: 1.15; font-weight: 700; font-size: 16px; transition: background-color .15s, transform .15s;
 }
 .desk-keys button > span { padding-top: .16em; }
 .desk-keys small { display: block; font-size: 14px; font-weight: 500; color: var(--soft); }
 .desk-keys kbd { font-size: 17px; padding: .55em .66em .4em; transition: transform .1s, box-shadow .1s; }
 .desk-keys button:hover { background: #cbd8ff; }
-.desk-keys button:active kbd, .desk-keys .picked kbd { transform: translateY(3px); box-shadow: 0 0 0 #a9b9f5; }
-.desk-keys .picked { background: var(--ink); color: #fff; }
-.desk-keys .picked small { color: var(--mist); }
+/* The colours of the keys in the scene. */
+.desk-keys button:nth-child(1) { --key: #35c2b4; }
+.desk-keys button:nth-child(2) { --key: #ff7fbb; }
+.desk-keys button:nth-child(3) { --key: #58b4ff; }
+.desk-keys button:nth-child(4) { --key: #b59aff; }
+.desk-keys button:nth-child(5) { --key: #a9b9f5; }
+.desk-keys .picked, .desk-keys .down { background: var(--key); transition: none; }
+.desk-keys .picked small, .desk-keys .down small { color: var(--ink); }
+.desk-keys .down { transform: scale(.96); }
+.desk-keys .down kbd { transform: translateY(3px); box-shadow: 0 0 0 #a9b9f5; transition: none; }
+.desk-keys .hit::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--key); animation: ring .45s ease-out forwards;
+}
+@keyframes ring { to { box-shadow: 0 0 0 14px var(--key); opacity: 0; } }
 .desk-says { grid-column: 1 / -1; font-size: 15px; color: var(--soft); }
 
 /* A shade behind the text keeps it readable over the scene. */
@@ -208,4 +221,5 @@ h1 { font-size: clamp(48px, min(6.4vw, 11vh), 92px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .desk-keys .hit::after { display: none; }
 }

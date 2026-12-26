@@ -47,24 +47,35 @@ const FROM = {
   Mail: ["calendar.example.com", "/invite/42"],
   Docs: ["wikipedia.org", "/wiki/Railroad_switch"],
 };
-let ready = false, flat = false, touched = false, picked = -1, queued = -1, demo = 0;
-const setReady = (yes) => { ready = yes; desk.classList.toggle("ready", yes); };
+let flat = false, touched = false, picked = -1, queued = -1, demo = 0;
+
+/** Shows a key as held down, on the button and in the scene. */
+function hold(key, yes) {
+  choices[key].classList.toggle("down", yes);
+  yard?.hold(key, yes);
+}
+const release = () => choices.forEach((_, key) => hold(key, false));
 
 function choose(key, byHand = true) {
   if (byHand) touched = true;
   clearTimeout(demo);
-  // Picked while the scene loads or the last link is still running: use it for
-  // the next one.
-  if (!ready) { queued = key; return; }
   picked = key;
-  if (!flat) {
-    if (!yard.pick(key)) return;
-    if (!still) setReady(false);
-  }
+  // Answer the press at once. The link itself takes a moment to get there.
   choices.forEach((b, i) => b.classList.toggle("picked", i === key));
+  const button = choices[key];
+  button.classList.remove("hit");
+  void button.offsetWidth; // Restarts the ring when the same key is pressed again.
+  button.classList.add("hit");
+  says.textContent = button.dataset.going;
   if (flat) onArrived(key);
+  else if (yard) yard.pick(key);
+  else queued = key; // The scene is still loading.
 }
-choices.forEach((button, i) => button.addEventListener("click", () => choose(i)));
+choices.forEach((button, i) => {
+  button.addEventListener("pointerdown", (e) => { if (e.button === 0) hold(i, true); });
+  button.addEventListener("click", () => choose(i));
+});
+for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, release);
 
 function onWaiting(app) {
   const [site, path] = FROM[app];
@@ -72,11 +83,6 @@ function onWaiting(app) {
   $("#desk-site").textContent = site;
   $("#desk-path").textContent = path;
   choices.forEach((b) => b.classList.remove("picked"));
-  setReady(true);
-  if (queued >= 0) {
-    demo = setTimeout(choose, 500, queued);
-    queued = -1;
-  }
   // Show how it works once, unless the visitor is already trying it.
   if (!touched && section === 0 && !still) demo = setTimeout(() => choose(1, false), 1600);
 }
@@ -85,6 +91,18 @@ function onArrived(key) {
   picked = -1;
   says.textContent = choices[key].dataset.done;
 }
+
+const keyFor = (e) => (e.key === "Escape" ? choices.length - 1 : ["1", "2", "3", "4"].indexOf(e.key));
+addEventListener("keydown", (e) => {
+  const key = keyFor(e);
+  if (key < 0 || section !== 0 || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  hold(key, true);
+  choose(key);
+});
+addEventListener("keyup", (e) => {
+  const key = keyFor(e);
+  if (key >= 0) hold(key, false);
+});
 
 // --- Follow the scroll --------------------------------------------------------
 
@@ -138,6 +156,7 @@ async function start() {
   root.classList.add("live");
   if (still) onWaiting("Chat");
   else pause.hidden = false;
+  if (queued >= 0) choose(queued);
 
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", () => { yard.resize(); measure(); onScroll(); });
@@ -148,16 +167,20 @@ async function start() {
       yard.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     }, { passive: true });
   }
-  $("#hero").addEventListener("click", (e) => {
-    if (e.target.closest("a, button, .desk")) return;
-    const key = yard.keyAt(e.clientX, e.clientY);
+  // The keys in the scene work too.
+  const hero = $("#hero");
+  const keyUnder = (e) => (e.target.closest("a, button, .desk") ? -1 : yard.keyAt(e.clientX, e.clientY));
+  hero.addEventListener("pointerdown", (e) => {
+    const key = keyUnder(e);
+    if (key >= 0 && e.button === 0) hold(key, true);
+  });
+  hero.addEventListener("click", (e) => {
+    const key = keyUnder(e);
     if (key >= 0) choose(key);
   });
-  addEventListener("keydown", (e) => {
-    if (section !== 0 || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const key = e.key === "Escape" ? choices.length - 1 : Number(e.key) - 1;
-    if (key >= 0 && key < choices.length && (e.key === "Escape" || key < 4)) choose(key);
-  });
+  hero.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") hero.style.cursor = keyUnder(e) >= 0 ? "pointer" : "";
+  }, { passive: true });
   remember.addEventListener("change", () => setModeFor(yard.names[section]));
   pause.addEventListener("click", () => {
     paused = !paused;
@@ -173,6 +196,5 @@ start().catch((error) => {
   root.classList.add("flat");
   flat = true;
   says.textContent = "Try it. Press a key and see where the link goes.";
-  setReady(true);
   if (queued >= 0) choose(queued);
 });

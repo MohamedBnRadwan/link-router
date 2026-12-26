@@ -252,7 +252,7 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
     face.position.y = 1.715;
     const lit = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0 });
     add(strip(branches[i], 0, 0.34, 0.02, 0.1), lit, scene, { cast: false, receive: false });
-    return { group, cap, plate, material, lit, press: 0, active: 0 };
+    return { group, cap, plate, material, lit, press: 0, active: 0, held: false, dip: 0 };
   });
 
   // --- Signal gate ---------------------------------------------------------
@@ -321,7 +321,8 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
   // "check": held at the gate until the signal is green.
   // "flow": links keep coming, each to a key from `route`.
   let mode = "wait", route = [0], signal = "wait", nextApp = 0, nextRoute = 0, sinceLast = 9, aim = 0;
-  const SPEED = 9;
+  // A link that was picked by hand runs fast, so the answer comes right away.
+  const SPEED = 9, ARRIVING = 15, PICKED = 30;
 
   const length = (link) => [feeders[link.app].getLength(), trunk.getLength(), link.key < 0 ? 0 : branches[link.key].getLength()];
   const placeLink = (link) => {
@@ -337,7 +338,7 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
   const send = (key = -1) => {
     const link = links.find((l) => !l.live);
     if (!link) return null;
-    Object.assign(link, { live: true, app: nextApp, key, at: 0, speed: 0, stopped: false, fade: 0 });
+    Object.assign(link, { live: true, app: nextApp, key, at: 0, speed: 0, stopped: false, fast: false, fade: 0 });
     nextApp = (nextApp + 1) % APPS.length;
     link.group.visible = true;
     placeLink(link);
@@ -359,7 +360,7 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
       if (sinceLast > 1.5) send(route[nextRoute++ % route.length]);
       const held = waiting();
       if (held) held.key = route[nextRoute++ % route.length];
-    } else if (!waiting() && sinceLast > 1.2 && !links.some((l) => l.live && l.key >= 0)) {
+    } else if (!waiting() && sinceLast > 0.3 && !links.some((l) => l.live && l.key >= 0)) {
       send();
     }
     for (const link of links) {
@@ -369,8 +370,8 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
       if (mode === "check" && signal !== "ok" && link.at <= a) stop = a - 0.6;
       else if (link.key < 0) stop = a + b - 1.2;
       const room = stop - link.at;
-      const goal = room <= 0.02 ? 0 : Math.min(SPEED, room * 3 + 0.2);
-      link.speed += (goal - link.speed) * Math.min(1, dt * (goal < link.speed ? 14 : 3.5));
+      const goal = room <= 0.02 ? 0 : Math.min(link.fast ? PICKED : mode === "wait" ? ARRIVING : SPEED, room * 5 + 0.2);
+      link.speed += (goal - link.speed) * Math.min(1, dt * (goal < link.speed ? 14 : link.fast ? 12 : 3.5));
       link.at = Math.min(link.at + link.speed * dt, Math.max(stop, link.at));
       if (room < 0.1 && !link.stopped) {
         link.stopped = true;
@@ -382,8 +383,11 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
     }
   }
 
+  const aimAt = (key) => { aim = Math.atan2(-KEYS[key].x, SWITCH.z - KEYS[key].z); };
+
   function stepParts(dt) {
-    const k = still ? 1 : 1 - Math.exp(-dt * 9);
+    const settled = still || !running;
+    const k = settled ? 1 : 1 - Math.exp(-dt * 9);
     let lead = null;
     for (const link of links) {
       if (link.live && (!lead || link.at > lead.at)) lead = link;
@@ -399,15 +403,15 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
       const running = links.some((l) => l.live && l.key === i) ? 1 : 0;
       key.active += (running - key.active) * k;
       key.press = Math.max(0, key.press - dt * 1.6);
-      key.cap.position.y = 0.3 - Math.sin(Math.min(1, key.press) * Math.PI) * 0.75;
-      key.material.emissiveIntensity = Math.max(key.press * 0.75, key.active * 0.2);
+      // Down at once when pressed, and back up when let go.
+      const down = key.held || key.press > 0.72 ? 1 : 0;
+      key.dip += (down - key.dip) * (settled ? 1 : 1 - Math.exp(-dt * (down ? 45 : 14)));
+      key.cap.position.y = 0.3 - key.dip * 0.85;
+      key.material.emissiveIntensity = Math.max(key.press * 0.75, key.dip * 0.6, key.active * 0.2);
       key.lit.opacity = Math.max(key.active, key.press) * 0.95;
     });
-    if (lead && lead.key >= 0) {
-      const { x, z } = KEYS[lead.key];
-      aim = Math.atan2(-x, SWITCH.z - z);
-    }
-    arm.rotation.y += (aim - arm.rotation.y) * k;
+    if (lead && lead.key >= 0 && !lead.fast) aimAt(lead.key);
+    arm.rotation.y += (aim - arm.rotation.y) * (settled ? 1 : 1 - Math.exp(-dt * 18));
     const color = SIGNALS[mode === "check" ? signal : lead && lead.key >= 0 ? "ok" : "wait"];
     lampMaterial.color.lerp(tint.set(color), k);
     lampHalo.material.color.copy(lampMaterial.color);
@@ -500,21 +504,37 @@ export function createYard(canvas, { still = false, on = {} } = {}) {
     look(x, y) { pointer.x = x; pointer.y = y; },
     setMode(next, keysToUse = [0]) { mode = next; route = keysToUse; nextRoute = 0; },
     setSignal(next) { signal = next; if (!running) draw(0); },
-    /** Sends the waiting link to a key. */
+    /** Shows a key as held down until it is let go. */
+    hold(key, yes) {
+      if (keys[key].held === yes) return;
+      keys[key].held = yes;
+      if (!running) draw(0);
+    },
+    /** Sends a link to a key now, wherever the last one is. */
     pick(key) {
-      const link = waiting();
+      aimAt(key);
       if (still || !running) {
         // Nothing moves here, so show the result: the line lit up to its key.
-        keys.forEach((k) => { k.press = 0; });
-        if (link) { link.key = key; link.at = length(link).reduce((x, y) => x + y) - 2.4; link.fade = 1; placeLink(link); }
-        else { const l = links.find((x) => x.live); if (l) { l.key = key; l.at = length(l).reduce((x, y) => x + y) - 2.4; placeLink(l); } }
+        for (const k of keys) k.press = 0;
+        const link = links.find((l) => l.live) ?? send(key);
+        link.key = key;
+        link.at = length(link).reduce((x, y) => x + y) - 2.4;
+        link.fade = 1;
+        placeLink(link);
         draw(0);
         on.arrived?.(key);
-        return true;
+        return;
       }
-      if (!link) return false;
-      link.key = key;
-      return true;
+      keys[key].press = keys[key].active = 1;
+      // Use the link that is waiting or on its way. If there is none, start one
+      // at the gate, so that every press sends a link.
+      let link = waiting();
+      if (!link) {
+        link = send(key);
+        if (!link) return; // Seven are running already.
+        link.at = feeders[link.app].getLength() + 0.1;
+      }
+      Object.assign(link, { key, fast: true, speed: Math.max(link.speed, 14) });
     },
     /** The key under a point of the screen, or -1. */
     keyAt(x, y) {
